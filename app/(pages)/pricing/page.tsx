@@ -8,6 +8,7 @@ import PriceEstimator from "@/components/PriceEstimator"
 import LeadTimeStatus from "@/components/LeadTimeStatus"
 import ContentTableOfContents from "@/components/ContentTableOfContents"
 import ReadMoreLinks from "@/components/ReadMoreLinks"
+import ResinOverviewSection from "@/components/resin/ResinOverviewSection"
 import { buildPublicRates } from "@/lib/pricing"
 import { DEFAULT_DESIGN_RATE_EUR_PER_HOUR, GRAMS_PER_TIER, SHIPPING_RATES_EUR, type Tier } from "@/lib/pricing-public"
 import { GUIDE_TABLE_MATERIALS, guideMaterialLabel, guideMaterialPage, guideUnitPrice } from "@/lib/price-guide"
@@ -207,6 +208,7 @@ const COPY = {
       { id: "pricing-estimator", label: "Bereken je richtprijs" },
       { id: "pricing-overview", label: "Wat kost 3D printen?" },
       { id: "pricing-modifiers", label: "Wat bepaalt de prijs?" },
+      { id: "resin", label: "Wat kost resin 3D printen?" },
       { id: "pricing-scanning", label: "Wat kost 3D scannen?" },
       { id: "pricing-shipping", label: "Ontwerp, verzending en afhalen" },
       { id: "pricing-approach", label: "Hoe ik tot je offerte kom" },
@@ -367,6 +369,7 @@ const COPY = {
       { id: "pricing-estimator", label: "Work out your guide price" },
       { id: "pricing-overview", label: "What does 3D printing cost?" },
       { id: "pricing-modifiers", label: "What determines the price?" },
+      { id: "resin", label: "What does resin 3D printing cost?" },
       { id: "pricing-scanning", label: "What does 3D scanning cost?" },
       { id: "pricing-shipping", label: "Design, shipping and pickup" },
       { id: "pricing-approach", label: "How I get to your quote" },
@@ -645,6 +648,9 @@ export default function Page(props: unknown) {
           </Reveal>
         </div>
       </section>
+
+      {/* RESIN */}
+      <ResinOverviewSection locale={locale} variant="pricing" />
 
       {/* 3D SCANNEN */}
       <section id="pricing-scanning" className="scroll-mt-24 border-t border-slate-200/70 px-6 py-20 sm:px-8 lg:px-12">

@@ -84,6 +84,23 @@ export type SchemaOfferInput = {
   priceValidUntil?: string
   url?: string
   description?: string
+  /** Prijs per eenheid (bv. "cm3"): voegt een UnitPriceSpecification toe. */
+  unitText?: string
+  /** UN/CEFACT-eenheidscode, bv. "CMQ" voor kubieke centimeter. */
+  unitCode?: string
+}
+
+function buildUnitPriceSpecification(offer: SchemaOfferInput, price: number | undefined) {
+  if (!offer.unitText || price === undefined) return {}
+  return {
+    priceSpecification: {
+      "@type": "UnitPriceSpecification",
+      price,
+      priceCurrency: offer.priceCurrency ?? "EUR",
+      unitText: offer.unitText,
+      ...(offer.unitCode ? { unitCode: offer.unitCode } : {}),
+    },
+  }
 }
 
 export type SchemaFaqInput = {
@@ -331,6 +348,7 @@ export function buildOfferCatalog(name: string, offers: SchemaOfferInput[]) {
       price: parseFloat(offer.price.replace(/[^\d.]/g, "")) || undefined,
       priceCurrency: offer.priceCurrency ?? "EUR",
       priceValidUntil: offer.priceValidUntil,
+      ...buildUnitPriceSpecification(offer, parseFloat(offer.price.replace(/[^\d.]/g, "")) || undefined),
       url: offer.url ?? SITE.url,
       provider: {
         "@type": "LocalBusiness",
@@ -345,6 +363,9 @@ type ServiceSchemaOptions = {
   description?: string
   inLanguage?: string | string[]
   mainEntityOfPage?: string
+  serviceType?: string
+  areaServed?: string | string[]
+  image?: string
 }
 
 export function buildServiceSchema(
@@ -360,6 +381,16 @@ export function buildServiceSchema(
     description: options.description ?? SITE.description,
     inLanguage: options.inLanguage ?? inferLanguageFromUrl(pageUrl),
     ...(options.mainEntityOfPage ? { mainEntityOfPage: options.mainEntityOfPage } : {}),
+    ...(options.serviceType ? { serviceType: options.serviceType } : {}),
+    ...(options.areaServed
+      ? {
+          areaServed: (Array.isArray(options.areaServed) ? options.areaServed : [options.areaServed]).map((name) => ({
+            "@type": "Place",
+            name,
+          })),
+        }
+      : {}),
+    ...(options.image ? { image: resolveSchemaUrl(options.image) } : {}),
     provider: {
       "@type": "LocalBusiness",
       name: SITE.name,
@@ -376,6 +407,7 @@ export function buildServiceSchema(
       name: offer.serviceName,
       price: parseFloat(offer.price.replace(/[^\d.]/g, "")) || undefined,
       priceCurrency: offer.priceCurrency ?? "EUR",
+      ...buildUnitPriceSpecification(offer, parseFloat(offer.price.replace(/[^\d.]/g, "")) || undefined),
       description: offer.description,
       url: offer.url ?? pageUrl ?? SITE.url,
     })),

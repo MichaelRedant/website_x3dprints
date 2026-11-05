@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { MATERIALS, MATERIAL_KEY_BY_SLUG, materialSlug, type MaterialKey } from "@/lib/materials"
+import { RESIN_CONTACT_NAMES } from "@/lib/resin-catalog"
 import { useLocale } from "./LocaleProvider"
 import { trackEvent } from "@/lib/analytics"
 
@@ -305,6 +306,7 @@ export default function ContactForm({ defaultMaterial = "" }: ContactFormProps) 
 
   const materialOptions = [
     ...Object.values(MATERIALS).map((m) => m.name),
+    ...RESIN_CONTACT_NAMES,
     copy.unknownMaterial,
   ]
 

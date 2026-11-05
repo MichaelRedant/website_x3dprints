@@ -15,6 +15,7 @@ const EN_PATHS = new Set<string>([
   "/contact",
   "/contact/bedankt",
   "/3d-printen",
+  "/resin-3d-printen",
   "/3d-modelleren",
   "/3d-scannen",
   "/sustainability",

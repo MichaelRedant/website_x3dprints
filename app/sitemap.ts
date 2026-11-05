@@ -155,6 +155,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { nl: "/services/", en: "/en/services/", changeFrequency: "monthly", priority: 0.95, sources: ["app/(pages)/services/page.tsx", "app/en/(pages)/services/page.tsx"] },
     { nl: "/materials/", en: "/en/materials/", changeFrequency: "weekly", priority: 0.95, sources: ["app/(pages)/materials/page.tsx", "app/en/(pages)/materials/page.tsx"] },
     {
+      nl: "/resin-3d-printen",
+      en: "/en/resin-3d-printen",
+      changeFrequency: "weekly",
+      priority: 0.85,
+      sources: [
+        "app/(pages)/resin-3d-printen/page.tsx",
+        "app/en/(pages)/resin-3d-printen/page.tsx",
+        "components/resin/ResinLandingPage.tsx",
+        "lib/resin-catalog.ts",
+        "lib/resin-pricing.ts",
+      ],
+    },
+    {
+      nl: "/materials/abs-like-resin/",
+      en: "/en/materials/abs-like-resin/",
+      changeFrequency: "monthly",
+      priority: 0.7,
+      sources: [
+        "app/(pages)/materials/abs-like-resin/page.tsx",
+        "app/en/(pages)/materials/abs-like-resin/page.tsx",
+        "components/resin/ResinMaterialPage.tsx",
+        "lib/resin-catalog.ts",
+        "lib/resin-pricing.ts",
+      ],
+    },
+    {
       nl: "/organizers/",
       en: "/en/organizers/",
       changeFrequency: "weekly",

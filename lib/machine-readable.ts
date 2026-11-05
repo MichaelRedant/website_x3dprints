@@ -1,6 +1,8 @@
 import { getCaseStudies } from "@/content/case-studies"
 import { SHOP_INDEXABLE } from "@/content/shop-products"
 import { MATERIAL_ORDER, MATERIAL_SLUGS, materialsByLocale } from "@/lib/materials"
+import { RESINS, RESIN_COLOR_GROUPS, RESIN_ORDER, resinCopyByLocale } from "@/lib/resin-catalog"
+import { RESIN_RATE_IS_FROM, RESIN_SETUP_EUR, publicResinRate } from "@/lib/resin-pricing"
 import { SITE } from "@/lib/seo"
 import { getShopProducts } from "@/lib/shop-data"
 
@@ -82,6 +84,17 @@ const CURATED_SERVICES: Record<FeedLocale, ServiceFeedItem[]> = {
       keywords: ["3d print service", "3d printen op maat", "onderdelen printen", "prototypes printen"],
     },
     {
+      id: "resin-printing",
+      title: "Resin 3D-printen (MSLA)",
+      summary:
+        "Resin 3D printen voor miniaturen, figuren, coins en kleine prototypes met fijn detail (lagen van 0,05 mm). Prijs per cm³ modelvolume plus vaste setup per opdracht; bestand wordt eerst persoonlijk nagekeken.",
+      url: `${BASE_URL}/resin-3d-printen/`,
+      page_type: "service_detail",
+      primary_intent: "commercial",
+      conversion_value: "high",
+      keywords: ["resin 3d printen", "resin printen", "miniaturen 3d printen", "resin print laten maken", "msla"],
+    },
+    {
       id: "3d-modeling",
       title: "3D modelleren op maat",
       summary: "Laat een nieuw onderdeel of idee uitwerken tot een printklaar 3D model.",
@@ -136,6 +149,17 @@ const CURATED_SERVICES: Record<FeedLocale, ServiceFeedItem[]> = {
       primary_intent: "commercial",
       conversion_value: "high",
       keywords: ["3d printing service", "custom 3d printing", "replacement parts", "prototype printing"],
+    },
+    {
+      id: "resin-printing",
+      title: "Resin 3D printing (MSLA)",
+      summary:
+        "Resin 3D printing for miniatures, figures, coins and small prototypes with fine detail (0.05 mm layers). Priced per cm³ of model volume plus a fixed setup per order; every file is checked personally first.",
+      url: `${BASE_URL}/en/resin-3d-printen/`,
+      page_type: "service_detail",
+      primary_intent: "commercial",
+      conversion_value: "high",
+      keywords: ["resin 3d printing", "resin printing belgium", "miniature printing", "msla printing"],
     },
     {
       id: "3d-modeling",
@@ -477,10 +501,41 @@ function buildCoreContentMap(locale: FeedLocale): ContentMapItem[] {
         { title: locale === "en" ? "3D printing guide" : "3D printen gids", url: `${BASE_URL}${p}/3d-printen/`, xref: "pages.3d-printen" },
         { title: locale === "en" ? "Contact" : "Contact", url: quoteUrl, xref: "pages.contact" },
       ],
-      secondary_topics: ["PLA", "PETG", "TPU"],
+      secondary_topics: ["PLA", "PETG", "TPU", "resin"],
       title: locale === "en" ? "Materials" : "Materialen",
       url: materialsUrl,
       xref: "pages.materials",
+    },
+    {
+      aliases: locale === "en" ? ["msla printing", "sla printing", "resin printing"] : ["resin printen", "msla printen", "sla printen", "hars 3d printen"],
+      avoid_when: ["large_part_query", "outdoor_use_query", "heat_resistant_query"],
+      cluster: "resin",
+      cluster_role: "primary",
+      conversion_value: "high",
+      description:
+        locale === "en"
+          ? "Resin (MSLA) 3D printing for miniatures, figures, coins and small prototypes: how it works, resin vs FDM, resin categories with price per cm³, process, file checklist and FAQ."
+          : "Resin (MSLA) 3D printen voor miniaturen, figuren, coins en kleine prototypes: werking, resin tegenover FDM, resincategorieën met prijs per cm³, werkwijze, bestandschecklist en FAQ.",
+      keywords:
+        locale === "en"
+          ? ["resin 3d printing", "miniature 3d printing", "resin print price", "abs-like resin"]
+          : ["resin 3d printen", "miniaturen 3d printen", "resin print prijs", "abs-like resin"],
+      namespace: "pages",
+      page_type: "service_detail",
+      primary_intent: "commercial",
+      primary_topic: locale === "en" ? "Resin 3D printing" : "Resin 3D printen",
+      priority_score: 90,
+      recommended_when: ["fine_detail_query", "miniature_query", "figure_query", "resin_query"],
+      rel_url: `${p}/resin-3d-printen/`,
+      related_pages: [
+        { title: "ABS-like resin", url: `${BASE_URL}${p}/materials/abs-like-resin/`, xref: "materials.abs-like-resin" },
+        { title: locale === "en" ? "Resin pricing" : "Resinprijzen", url: `${BASE_URL}${p}/pricing/#resin`, xref: "pages.pricing" },
+        { title: locale === "en" ? "Contact" : "Contact", url: quoteUrl, xref: "pages.contact" },
+      ],
+      secondary_topics: locale === "en" ? ["MSLA", "miniatures", "price per cm³"] : ["MSLA", "miniaturen", "prijs per cm³"],
+      title: locale === "en" ? "Resin 3D printing" : "Resin 3D printen",
+      url: `${BASE_URL}${p}/resin-3d-printen/`,
+      xref: "pages.resin",
     },
     ...(SHOP_INDEXABLE
       ? [
@@ -684,7 +739,8 @@ export function buildMachineReadableMaterials(locale: FeedLocale) {
     schema_version: SCHEMA_VERSION,
     generated_at: nowIso(),
     language: locale,
-    items: MATERIAL_ORDER.map((key) => {
+    items: [
+      ...MATERIAL_ORDER.map((key) => {
       const material = materialMap[key]
       const slug = MATERIAL_SLUGS[key]
       const rel = `${prefix(locale)}/materials/${slug}/`
@@ -697,9 +753,46 @@ export function buildMachineReadableMaterials(locale: FeedLocale) {
         url: abs(rel),
         rel_url: rel,
         in_stock_swatches: material.swatches.filter((swatch) => swatch.inStock).length,
+        process: "fdm",
       }
     }),
+      ...buildResinFeedItems(locale),
+    ],
   }
+}
+
+// Resin: per categorie, met publieke prijs per cm³ (dezelfde bron als de resinpagina's).
+function buildResinFeedItems(locale: FeedLocale) {
+  const copy = resinCopyByLocale(locale)
+  const pillar = `${prefix(locale)}/resin-3d-printen/`
+  return RESIN_ORDER.map((key) => {
+    const info = RESINS[key]
+    const rel = info.detailSlug ? `${prefix(locale)}/materials/${info.detailSlug}/` : `${pillar}#resin-materialen`
+    const rate = publicResinRate(key)
+    return {
+      key: `RESIN_${key}`,
+      slug: info.detailSlug ?? `resin-${key.toLowerCase().replace(/_/g, "-")}`,
+      name: copy[key].name,
+      description: copy[key].tagline,
+      features: copy[key].bestFor,
+      url: abs(rel),
+      rel_url: rel,
+      in_stock_swatches: info.colorsInHouse.length,
+      process: "resin",
+      price_eur_per_cm3: rate,
+      price_is_minimum: RESIN_RATE_IS_FROM[key],
+      setup_eur_per_order: RESIN_SETUP_EUR,
+      availability: info.availability,
+      single_colour_per_print: true,
+      colours: (RESIN_COLOR_GROUPS.find((g) => g.resin === key)?.colors ?? []).map((c) => ({
+        name: locale === "en" ? c.en : c.nl,
+        manufacturer_name: c.anycubic,
+        hex: c.hex,
+        translucent: Boolean(c.translucent),
+        in_stock: Boolean(c.inHouse),
+      })),
+    }
+  })
 }
 
 async function getMachineReadableShopItems(locale: FeedLocale) {

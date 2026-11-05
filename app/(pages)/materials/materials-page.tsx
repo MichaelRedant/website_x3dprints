@@ -24,6 +24,7 @@ import {
   SchemaOfferInput,
 } from "@/lib/seo"
 import ReadMoreLinks from "@/components/ReadMoreLinks"
+import ResinOverviewSection from "@/components/resin/ResinOverviewSection"
 import { type Locale } from "@/lib/i18n/locales"
 import { localizeHref } from "@/lib/i18n/paths"
 
@@ -38,6 +39,7 @@ export function renderMaterialsPage({ locale }: RenderArgs) {
         { id: "materials-quick-chooser", label: "What is the fastest material route?" },
         { id: "materials-library", label: "Which 3D printing materials are available?" },
         { id: "materials-compare", label: "How do key materials compare?" },
+        { id: "resin", label: "Which resin materials are available?" },
         { id: "materials-faq", label: "FAQ and next steps" },
         { id: "materials-sources", label: "Sources and references" },
       ]
@@ -46,6 +48,7 @@ export function renderMaterialsPage({ locale }: RenderArgs) {
         { id: "materials-quick-chooser", label: "Wat is de snelste materiaalroute?" },
         { id: "materials-library", label: "Welke 3D-printmaterialen zijn beschikbaar?" },
         { id: "materials-compare", label: "Hoe vergelijken de kernmaterialen?" },
+        { id: "resin", label: "Welke resin materialen zijn er?" },
         { id: "materials-faq", label: "FAQ en volgende stappen" },
         { id: "materials-sources", label: "Bronnen en referenties" },
       ]
@@ -643,6 +646,8 @@ export function renderMaterialsPage({ locale }: RenderArgs) {
           </div>
         </div>
       </section>
+
+      <ResinOverviewSection locale={isEn ? "en" : "nl"} variant="materials" />
 
       <div className="px-6 pb-12 sm:px-8 lg:px-12">
         <OrganizerCta locale={isEn ? "en" : "nl"} />

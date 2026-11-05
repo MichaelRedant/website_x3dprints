@@ -223,6 +223,11 @@ const knowledgeLinks = [
     description: "Overzicht van filamenten, kleuren, eigenschappen en materiaaladvies per toepassing.",
     href: "/materials",
   },
+  {
+    title: "Resin 3D printen",
+    description: "Fijner detail nodig voor miniaturen, figuren of coins? Resin print met lagen van 0,05 mm, prijs per cm³.",
+    href: "/resin-3d-printen",
+  },
   ...(SHOP_INDEXABLE
     ? [
         {

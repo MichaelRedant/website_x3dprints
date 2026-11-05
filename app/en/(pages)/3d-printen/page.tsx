@@ -224,6 +224,11 @@ const knowledgeLinks = [
     description: "All filaments, colours and FAQs including PC, PETG and PLA Wood cases.",
     href: "/en/materials",
   },
+  {
+    title: "Resin 3D printing",
+    description: "Need finer detail for miniatures, figures or coins? Resin prints with 0.05 mm layers, priced per cm³.",
+    href: "/en/resin-3d-printen",
+  },
   ...(SHOP_INDEXABLE
     ? [
         {

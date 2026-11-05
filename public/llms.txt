@@ -13,9 +13,12 @@ Brand summary:
 - Local quote-first 3D printing studio in Herzele, East Flanders.
 - Main scope: parts, prototypes, organizers, retail items, short runs and practical custom projects.
 - Core materials: PLA variants, PETG, TPU, PC and selected specials.
+- Resin (MSLA) 3D printing on an Anycubic Photon Mono M7 Pro for miniatures, figures, coins and small prototypes with fine detail (0.05 mm layers, max 223 x 126 x 230 mm). Priced per cm3 of net model volume plus a fixed setup per order; current rates on the resin page and on /pricing/#resin. ABS-like resin (grey) in stock; other resin categories and colours from the Anycubic range (per type: ABS-like, Standard, High Detail 16K, Specialty; listed with colour names on /resin-3d-printen/#resin-kleuren) to order. Example photos per resin type on the resin pages are by Anycubic (used with permission) and labelled as such; they are not X3DPrints' own prints. Each resin print is a single colour: no multicolour prints in resin (multicolour is possible with FDM). Not for outdoor, heat, food contact, toys for young children or medical use.
 High-value URLs (use canonicals):
 - https://www.x3dprints.be/
 - https://www.x3dprints.be/3d-printen/
+- https://www.x3dprints.be/resin-3d-printen/
+- https://www.x3dprints.be/materials/abs-like-resin/
 - https://www.x3dprints.be/services/
 - https://www.x3dprints.be/materials/
 - https://www.x3dprints.be/materials#material-suggestion-tool

@@ -32,6 +32,7 @@ const COPY = {
       items: [
         { label: "Services", href: "/services" },
         { label: "3D printen", href: "/3d-printen" },
+        { label: "Resin 3D printen", href: "/resin-3d-printen" },
         { label: "Materialen", href: "/materials" },
         { label: "Organizers", href: "/organizers" },
         { label: "Portfolio", href: "/portfolio" },
@@ -81,6 +82,7 @@ const COPY = {
       items: [
         { label: "Services", href: "/services" },
         { label: "3D printing", href: "/3d-printen" },
+        { label: "Resin 3D printing", href: "/resin-3d-printen" },
         { label: "Materials", href: "/materials" },
         { label: "Organizers", href: "/organizers/modugrid" },
         { label: "Portfolio", href: "/portfolio" },
