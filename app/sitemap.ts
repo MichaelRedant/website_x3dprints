@@ -167,19 +167,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "lib/resin-pricing.ts",
       ],
     },
-    {
-      nl: "/materials/abs-like-resin/",
-      en: "/en/materials/abs-like-resin/",
-      changeFrequency: "monthly",
-      priority: 0.7,
-      sources: [
-        "app/(pages)/materials/abs-like-resin/page.tsx",
-        "app/en/(pages)/materials/abs-like-resin/page.tsx",
-        "components/resin/ResinMaterialPage.tsx",
-        "lib/resin-catalog.ts",
-        "lib/resin-pricing.ts",
-      ],
-    },
+    ...["standard-resin", "abs-like-resin", "high-detail-resin", "specialty-resin"].map(
+      (slug): StaticRouteConfig => ({
+        nl: `/materials/${slug}/`,
+        en: `/en/materials/${slug}/`,
+        changeFrequency: "monthly",
+        priority: 0.75,
+        sources: [
+          `app/(pages)/materials/${slug}/page.tsx`,
+          `app/en/(pages)/materials/${slug}/page.tsx`,
+          "components/resin/ResinMaterialPage.tsx",
+          "content/resin-materials.ts",
+          "lib/resin-catalog.ts",
+          "lib/resin-pricing.ts",
+        ],
+      }),
+    ),
     {
       nl: "/organizers/",
       en: "/en/organizers/",

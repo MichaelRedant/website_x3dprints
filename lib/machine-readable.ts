@@ -528,7 +528,10 @@ function buildCoreContentMap(locale: FeedLocale): ContentMapItem[] {
       recommended_when: ["fine_detail_query", "miniature_query", "figure_query", "resin_query"],
       rel_url: `${p}/resin-3d-printen/`,
       related_pages: [
+        { title: "Standard resin", url: `${BASE_URL}${p}/materials/standard-resin/`, xref: "materials.standard-resin" },
         { title: "ABS-like resin", url: `${BASE_URL}${p}/materials/abs-like-resin/`, xref: "materials.abs-like-resin" },
+        { title: "High Detail resin", url: `${BASE_URL}${p}/materials/high-detail-resin/`, xref: "materials.high-detail-resin" },
+        { title: "Specialty resin", url: `${BASE_URL}${p}/materials/specialty-resin/`, xref: "materials.specialty-resin" },
         { title: locale === "en" ? "Resin pricing" : "Resinprijzen", url: `${BASE_URL}${p}/pricing/#resin`, xref: "pages.pricing" },
         { title: locale === "en" ? "Contact" : "Contact", url: quoteUrl, xref: "pages.contact" },
       ],

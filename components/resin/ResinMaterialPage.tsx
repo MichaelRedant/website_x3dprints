@@ -1,29 +1,50 @@
-// Detailpagina voor één resin (nu enkel ABS-like). Server component.
-// Statische route /materials/abs-like-resin/ gaat voor op /materials/[slug] (FDM-materialen).
+// Detailpagina per resintype (Standard, ABS-like, High Detail, Specialty), NL en EN. Server component.
+// Statische routes /materials/<slug>/ gaan voor op /materials/[slug] (FDM-materialen).
+// Inhoud: content/resin-materials.ts; bedragen en kleuren: lib/resin-pricing.ts en lib/resin-catalog.ts.
 import Link from "next/link"
 import type { Metadata } from "next"
+import { Check } from "lucide-react"
 import ContentTableOfContents from "@/components/ContentTableOfContents"
 import GlassCard from "@/components/GlassCard"
 import Reveal from "@/components/Reveal"
 import ShimmerButton from "@/components/ShimmerButton"
 import ResinColors from "@/components/resin/ResinColors"
 import ResinGallery from "@/components/resin/ResinGallery"
+import ResinPriceCalculator from "@/components/resin/ResinPriceCalculator"
+import { RESIN_DETAIL_COPY, RESIN_DETAIL_ORDER, RESIN_TRAITS, type ResinDetailKey } from "@/content/resin-materials"
 import { localizeHref } from "@/lib/i18n/paths"
-import { RESINS, RESIN_LAST_UPDATED, RESIN_PRINTER_FACTS, RESIN_SOURCES, resinCopyByLocale } from "@/lib/resin-catalog"
-import { RESIN_EXAMPLES, RESIN_SETUP_EUR, formatEur, publicResinRate, resinJobEstimate } from "@/lib/resin-pricing"
+import {
+  RESINS,
+  RESIN_COLOR_GROUPS,
+  RESIN_LAST_UPDATED,
+  RESIN_PHOTOS,
+  RESIN_PRINTER_FACTS,
+  RESIN_SOURCES,
+  resinCopyByLocale,
+} from "@/lib/resin-catalog"
+import {
+  RESIN_EXAMPLES,
+  RESIN_RATE_IS_FROM,
+  RESIN_SETUP_EUR,
+  formatEur,
+  publicResinRate,
+  resinCalcOptions,
+  resinJobEstimate,
+} from "@/lib/resin-pricing"
 import { buildBreadcrumbSchema, buildFaqPageSchema, buildServiceSchema, type SchemaOfferInput } from "@/lib/seo"
 
 type Locale = "nl" | "en"
 
 const BASE = "https://www.x3dprints.be"
-const PATH = "/materials/abs-like-resin/"
-const KEY = "ABS_LIKE" as const
-const RATE = publicResinRate(KEY) ?? 0
-const STD_RATE = publicResinRate("STANDARD") ?? 0
 const { x: BX, y: BY, z: BZ } = RESIN_PRINTER_FACTS.buildVolumeMm
 
-function pageUrl(locale: Locale) {
-  return locale === "en" ? `${BASE}/en${PATH}` : `${BASE}${PATH}`
+export function resinDetailSlug(key: ResinDetailKey): string {
+  return RESINS[key].detailSlug ?? ""
+}
+
+function pageUrl(key: ResinDetailKey, locale: Locale) {
+  const path = `/materials/${resinDetailSlug(key)}/`
+  return locale === "en" ? `${BASE}/en${path}` : `${BASE}${path}`
 }
 
 function eur(v: number, locale: Locale, d = 2) {
@@ -36,181 +57,182 @@ function longDate(iso: string, locale: Locale) {
   )
 }
 
-const COPY = {
+function colorCount(key: ResinDetailKey) {
+  return RESIN_COLOR_GROUPS.find((g) => g.resin === key)?.colors.length ?? 0
+}
+
+/** Vult de plaatshouders in de inhoud in met actuele bedragen en aantallen. */
+function filler(key: ResinDetailKey, locale: Locale) {
+  const rate = publicResinRate(key) ?? 0
+  const vars: Record<string, string> = {
+    rate: eur(rate, locale),
+    from: eur(resinJobEstimate(key, 3) ?? 0, locale, 0),
+    colors: String(colorCount(key)),
+    setup: eur(RESIN_SETUP_EUR, locale),
+  }
+  return (s: string) => s.replace(/\{(rate|from|colors|setup)\}/g, (_, k: string) => vars[k])
+}
+
+const UI = {
   nl: {
-    metaTitle: "ABS-like resin 3D printen: taai en fijn detail | X3DPrints",
-    metaDescription: `ABS-like resin 3D printen in Herzele: taaier bij dunne details, ideaal voor miniaturen en figuren. ${eur(RATE, "nl")} per cm³ plus setup. Grijs en zwart op voorraad.`,
-    eyebrow: "Resin materiaal",
-    h1: "ABS-like resin: fijn detail dat een stootje verdraagt.",
-    lead: `ABS-like resin is een fotopolymeer dat na uitharden taaier is dan standard resin. Dunne zwaarden, randen en antennes breken minder snel. Bij X3DPrints is het de standaard voor miniaturen en figuren: ${eur(RATE, "nl")} per cm³ plus ${eur(RESIN_SETUP_EUR, "nl")} setup.`,
-    facts: [
-      { k: `${eur(RATE, "nl")}`, v: "per cm³" },
-      { k: "Grijs + zwart", v: "op voorraad" },
-      { k: "0,05 mm", v: "laagdikte" },
-      { k: `${BX} × ${BY} × ${BZ}`, v: "max. mm" },
-    ],
-    crumbs: ["Home", "Materialen", "ABS-like resin"],
-    toc: "Inhoud",
+    crumbs: ["Home", "Resin 3D printen"],
+    ctaPrice: "Bereken je prijs",
     updated: "Laatst bijgewerkt",
+    toc: "Inhoud",
+    facts: { price: "per cm³", layer: "laagdikte", size: "max. mm" },
+    from: "vanaf",
     s: {
-      when: "Wanneer kies je ABS-like resin?",
-      compare: "ABS-like, standard resin of filament?",
-      finish: "Afwerking en kleur",
-      price: "Wat kost een print in ABS-like resin?",
-      faq: "Vragen over ABS-like resin",
+      photos: "Voorbeeldprints",
+      when: "Waarvoor is het ideaal?",
+      price: "Bereken je prijs",
+      colors: "Kleuren",
+      compare: "Welke resin past het best?",
+      finish: "Afwerking",
+      faq: "Veelgestelde vragen",
+      others: "Andere resintypes",
       sources: "Bronnen",
     },
-    yes: "Goed voor",
-    no: "Kies iets anders voor",
-    noList: [
-      "Stukken voor buiten of in de zon",
-      "Onderdelen bij warmte (volgens de Anycubic-tabel blijft de vervormingstemperatuur van de meeste resins rond 50 tot 70 °C)",
-      "Contact met voedsel, speelgoed voor jonge kinderen of medisch gebruik",
-      `Stukken groter dan ${BX} × ${BY} × ${BZ} mm`,
-    ],
-    compareHead: ["", "ABS-like resin", "Standard resin", "FDM (PLA, PETG)"],
-    compareRows: [
-      ["Detail", "Zeer fijn", "Zeer fijn", "Zichtbare laaglijnen"],
-      ["Dunne delen", "Taaier, breekt minder snel", "Brosser", "Taai, maar minder fijn"],
-      ["Prijs per cm³", eur(RATE, "nl"), eur(STD_RATE, "nl"), "Per gewicht en printtijd"],
-      ["Typisch", "Miniaturen, figuren", "Decor, kijkmodellen", "Onderdelen, grote stukken"],
-    ],
-    compareCaption: "Vergelijking van ABS-like resin met standard resin en FDM",
-    finishBody: [
-      "ABS-like resin heb ik in grijs. Grijs toont details goed en is een ideale ondergrond om te schilderen: miniatuurschilders werken er graag mee.",
-      "Elke print wordt gewassen, onder UV nagehard en ontdaan van supports. Waar een support stond, kan een klein puntje zichtbaar blijven; ik plaats ze zoveel mogelijk op plekken die je niet ziet.",
-      "Primer aanbrengen kan als extra (vanaf € 10). Schuren tot een volledig glad oppervlak en schilderen zitten niet in de prijs.",
-      "Elke resinprint is uit één kleur: meerdere kleuren in één print kan niet. Wel kan ik delen apart printen in verschillende kleuren, of kies je voor een meerkleurige filamentprint.",
-    ],
-    priceIntro: `Netto modelvolume × ${eur(RATE, "nl")} plus ${eur(RESIN_SETUP_EUR, "nl")} setup per opdracht. Meerdere stukken in één opdracht delen de setup:`,
-    priceNote: "Zonder verzending, afhalen in Herzele is gratis. Btw niet toegepast (kleineondernemersregeling).",
-    priceHead: ["Voorbeeld", "Volume", "Richtprijs"],
-    priceCaption: "Richtprijzen voor ABS-like resin",
-    faq: [
-      { q: "Is ABS-like resin hetzelfde als ABS-filament?", a: "Nee. ABS-like resin is een fotopolymeer dat zich na uitharden taaier gedraagt dan standard resin, vandaar de naam. Het is geen thermoplast zoals ABS-filament en kan niet tegen dezelfde warmte of buitengebruik." },
-      { q: "Waarom ABS-like voor miniaturen?", a: "Miniaturen hebben dunne delen zoals wapens, staven en vleugels. ABS-like resin breekt daar minder snel dan standard resin, terwijl het detail even scherp blijft. De meerprijs per miniatuur is klein." },
-      { q: "Kan ik een print in ABS-like resin schilderen?", a: "Ja. Grijs is een goede basis. Ontvet de print en gebruik een primer voor acrylverf; primer aanbrengen kan ik ook voor je doen als extra." },
-      { q: "Wat kost een miniatuur in ABS-like resin?", a: `Een kleine miniatuur van ongeveer 3 cm³ kost ongeveer ${eur(resinJobEstimate(KEY, 3) ?? 0, "nl", 0)}, zeven miniaturen in één opdracht ongeveer ${eur(resinJobEstimate(KEY, 37) ?? 0, "nl", 0)}. De setup van ${eur(RESIN_SETUP_EUR, "nl")} betaal je één keer per opdracht.` },
-      { q: "Welke kleuren zijn mogelijk?", a: "Grijs en zwart liggen op voorraad. Ook HD-grijs, wit, beige, paars, transparant en doorschijnend blauw, groen of geel zijn leverbaar; die bestel ik voor jouw project. Eén kleur per print: meerdere kleuren in één print kan niet." },
-    ],
+    priceIntro: "Kies de grootte en het aantal, je ziet meteen je prijs. Je kan ook een andere resin aanklikken om te vergelijken.",
+    examples: "Voorbeeldprijzen per opdracht",
+    exHead: ["Voorbeeld", "Volume", "Prijs"],
+    priceNote: "Inbegrepen: bestand nakijken, supports, printen, wassen, uitharden, supports verwijderen en controle. Zonder verzending, afhalen in Herzele is gratis. Btw niet toegepast (kleineondernemersregeling).",
+    compareHead: ["Resin", "Detail", "Taaiheid", "Prijs per cm³", "Typisch voor"],
+    compareCaption: "Vergelijking van de resintypes bij X3DPrints",
+    current: "deze pagina",
+    fdmNote: "Groot, sterk of voor buiten? Dan is filament de betere keuze.",
+    fdmLink: "Bekijk 3D printen met filament",
+    ctaTitle: "Klaar om je model in resin te laten printen?",
+    ctaBody: "Stuur je bestand of link. Ik kijk het zelf na en je krijgt een duidelijke prijs, zonder verplichtingen.",
     pillar: "Alles over resin 3D printen",
-    materialsLink: "Alle materialen",
-    cta: "Print aanvragen in ABS-like resin",
-    service: "ABS-like resin 3D printen",
+    author: "Geschreven door Michaël, X3DPrints in Herzele",
   },
   en: {
-    metaTitle: "ABS-like resin 3D printing: tough fine detail | X3DPrints",
-    metaDescription: `ABS-like resin 3D printing in Herzele, Belgium: tougher on thin details, ideal for miniatures and figures. ${eur(RATE, "en")} per cm³ plus setup. Grey and black in stock.`,
-    eyebrow: "Resin material",
-    h1: "ABS-like resin: fine detail that can take a knock.",
-    lead: `ABS-like resin is a photopolymer that is tougher than standard resin once cured. Thin swords, edges and antennas break less easily. At X3DPrints it is the default for miniatures and figures: ${eur(RATE, "en")} per cm³ plus ${eur(RESIN_SETUP_EUR, "en")} setup.`,
-    facts: [
-      { k: `${eur(RATE, "en")}`, v: "per cm³" },
-      { k: "Grey + black", v: "in stock" },
-      { k: "0.05 mm", v: "layer height" },
-      { k: `${BX} × ${BY} × ${BZ}`, v: "max. mm" },
-    ],
-    crumbs: ["Home", "Materials", "ABS-like resin"],
-    toc: "Contents",
+    crumbs: ["Home", "Resin 3D printing"],
+    ctaPrice: "Calculate your price",
     updated: "Last updated",
+    toc: "Contents",
+    facts: { price: "per cm³", layer: "layer height", size: "max. mm" },
+    from: "from",
     s: {
-      when: "When to choose ABS-like resin?",
-      compare: "ABS-like, standard resin or filament?",
-      finish: "Finish and colour",
-      price: "What does a print in ABS-like resin cost?",
-      faq: "Questions about ABS-like resin",
+      photos: "Example prints",
+      when: "What is it ideal for?",
+      price: "Calculate your price",
+      colors: "Colours",
+      compare: "Which resin fits best?",
+      finish: "Finish",
+      faq: "Frequently asked questions",
+      others: "Other resin types",
       sources: "Sources",
     },
-    yes: "Good for",
-    no: "Choose something else for",
-    noList: [
-      "Parts for outdoors or in the sun",
-      "Parts near heat (according to the Anycubic table most resins deform at about 50 to 70 °C)",
-      "Contact with food, toys for young children or medical use",
-      `Pieces larger than ${BX} × ${BY} × ${BZ} mm`,
-    ],
-    compareHead: ["", "ABS-like resin", "Standard resin", "FDM (PLA, PETG)"],
-    compareRows: [
-      ["Detail", "Very fine", "Very fine", "Visible layer lines"],
-      ["Thin parts", "Tougher, breaks less easily", "More brittle", "Tough, but less fine"],
-      ["Price per cm³", eur(RATE, "en"), eur(STD_RATE, "en"), "By weight and print time"],
-      ["Typical", "Miniatures, figures", "Decor, display models", "Parts, large pieces"],
-    ],
-    compareCaption: "Comparison of ABS-like resin with standard resin and FDM",
-    finishBody: [
-      "I have ABS-like resin in grey. Grey shows detail well and is an ideal base for painting: miniature painters like working with it.",
-      "Every print is washed, post-cured under UV and cleaned of supports. A tiny mark can remain where a support was; I place them where you will not see them whenever possible.",
-      "Primer can be added as an extra (from € 10). Sanding to a fully smooth surface and painting are not included.",
-      "Every resin print is a single colour: several colours in one print is not possible. I can print parts separately in different colours, or you choose a multicolour filament print.",
-    ],
-    priceIntro: `Net model volume × ${eur(RATE, "en")} plus ${eur(RESIN_SETUP_EUR, "en")} setup per order. Several pieces in one order share the setup:`,
-    priceNote: "Excluding shipping, pickup in Herzele is free. VAT not applied (Belgian small business scheme).",
-    priceHead: ["Example", "Volume", "Estimate"],
-    priceCaption: "Estimated prices for ABS-like resin",
-    faq: [
-      { q: "Is ABS-like resin the same as ABS filament?", a: "No. ABS-like resin is a photopolymer that behaves tougher than standard resin after curing, hence the name. It is not a thermoplastic like ABS filament and cannot handle the same heat or outdoor use." },
-      { q: "Why ABS-like for miniatures?", a: "Miniatures have thin parts such as weapons, staffs and wings. ABS-like resin breaks less easily there than standard resin, while the detail stays just as sharp. The extra cost per miniature is small." },
-      { q: "Can I paint a print in ABS-like resin?", a: "Yes. Grey is a good base. Degrease the print and use a primer for acrylic paint; I can also apply primer for you as an extra." },
-      { q: "What does a miniature in ABS-like resin cost?", a: `A small miniature of about 3 cm³ costs about ${eur(resinJobEstimate(KEY, 3) ?? 0, "en", 0)}, seven miniatures in one order about ${eur(resinJobEstimate(KEY, 37) ?? 0, "en", 0)}. You pay the ${eur(RESIN_SETUP_EUR, "en")} setup once per order.` },
-      { q: "Which colours are possible?", a: "Grey and black are in stock. HD grey, white, beige, purple, clear and translucent blue, green or yellow are available too; I order them for your project. One colour per print: several colours in one print is not possible." },
-    ],
+    priceIntro: "Choose the size and quantity, you see your price straight away. You can also tap another resin to compare.",
+    examples: "Example prices per order",
+    exHead: ["Example", "Volume", "Price"],
+    priceNote: "Included: file check, supports, printing, washing, curing, support removal and a check. Excluding shipping, pickup in Herzele is free. VAT not applied (Belgian small business scheme).",
+    compareHead: ["Resin", "Detail", "Toughness", "Price per cm³", "Typical for"],
+    compareCaption: "Comparison of the resin types at X3DPrints",
+    current: "this page",
+    fdmNote: "Large, strong or for outdoors? Then filament is the better choice.",
+    fdmLink: "See filament 3D printing",
+    ctaTitle: "Ready to have your model printed in resin?",
+    ctaBody: "Send your file or link. I check it myself and you get a clear price, no strings attached.",
     pillar: "All about resin 3D printing",
-    materialsLink: "All materials",
-    cta: "Request a print in ABS-like resin",
-    service: "ABS-like resin 3D printing",
+    author: "Written by Michaël, X3DPrints in Herzele",
   },
 } as const
 
-export function getResinMaterialMetadata(locale: Locale): Metadata {
-  const t = COPY[locale]
-  const url = pageUrl(locale)
+const H2 = "scroll-mt-28 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
+const SECTION = "px-6 pb-16 sm:px-8 lg:px-12"
+const SECONDARY_BTN =
+  "inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-white"
+
+export function getResinMaterialMetadata(key: ResinDetailKey, locale: Locale): Metadata {
+  const c = RESIN_DETAIL_COPY[locale][key]
+  const f = filler(key, locale)
+  const url = pageUrl(key, locale)
+  const og = key === "ABS_LIKE" ? "/images/resin/og-abs-like-resin.jpg" : "/images/resin/og-resin-3d-printen.jpg"
   return {
-    title: t.metaTitle,
-    description: t.metaDescription,
-    alternates: { canonical: url, languages: { "nl-BE": pageUrl("nl"), "en-BE": pageUrl("en"), "x-default": pageUrl("nl") } },
+    title: c.metaTitle,
+    description: f(c.metaDescription),
+    alternates: { canonical: url, languages: { "nl-BE": pageUrl(key, "nl"), "en-BE": pageUrl(key, "en"), "x-default": pageUrl(key, "nl") } },
     openGraph: {
-      title: t.metaTitle,
-      description: t.metaDescription,
+      title: c.metaTitle,
+      description: f(c.metaDescription),
       url,
-      images: [{ url: "/images/resin/og-abs-like-resin.jpg", width: 1200, height: 630, alt: t.h1 }],
+      images: [{ url: og, width: 1200, height: 630, alt: c.h1 }],
       locale: locale === "en" ? "en_BE" : "nl_BE",
       siteName: "X3DPrints",
       type: "website",
     },
-    twitter: { card: "summary_large_image", title: t.metaTitle, description: t.metaDescription, images: ["/images/resin/og-abs-like-resin.jpg"] },
+    twitter: { card: "summary_large_image", title: c.metaTitle, description: f(c.metaDescription), images: [og] },
   }
 }
 
-export default function ResinMaterialPage({ locale }: { locale: Locale }) {
-  const t = COPY[locale]
-  const c = resinCopyByLocale(locale)[KEY]
+export default function ResinMaterialPage({ resinKey, locale }: { resinKey: ResinDetailKey; locale: Locale }) {
+  const KEY = resinKey
+  const c = RESIN_DETAIL_COPY[locale][KEY]
+  const t = UI[locale]
+  const f = filler(KEY, locale)
+  const names = resinCopyByLocale(locale)
   const info = RESINS[KEY]
+  const rate = publicResinRate(KEY) ?? 0
   const href = (p: string) => localizeHref(p, locale)
-  const url = pageUrl(locale)
+  const url = pageUrl(KEY, locale)
   const inLanguage = locale === "en" ? "en-BE" : "nl-BE"
-  const contactHref = `${href("/contact")}?material=${encodeURIComponent(c.name)}&source=resin_abs_page`
-  const ids = { when: "abs-wanneer", compare: "abs-vergelijking", colors: "abs-kleuren", photos: "abs-voorbeelden", finish: "abs-afwerking", price: "abs-prijs", faq: "abs-faq", sources: "abs-bronnen" }
+  const slug = resinDetailSlug(KEY)
+  const contactHref = `${href("/contact")}?material=${encodeURIComponent(names[KEY].name)}&source=resin_${slug.replace(/-/g, "_")}`
+  const nf = new Intl.NumberFormat(locale === "en" ? "en-BE" : "nl-BE")
+  const hasPhotos = RESIN_PHOTOS.some((p) => p.resin === KEY)
+  const traits = RESIN_TRAITS[locale]
+  const rateLabel = `${RESIN_RATE_IS_FROM[KEY] ? `${t.from} ` : ""}${eur(rate, locale)}`
+
+  const ids = {
+    photos: `${slug}-voorbeelden`,
+    when: `${slug}-wanneer`,
+    price: `${slug}-prijs`,
+    colors: `${slug}-kleuren`,
+    compare: `${slug}-vergelijking`,
+    finish: `${slug}-afwerking`,
+    faq: `${slug}-faq`,
+    sources: `${slug}-bronnen`,
+  }
+  const toc = [
+    ...(hasPhotos ? [{ id: ids.photos, label: t.s.photos }] : []),
+    { id: ids.when, label: t.s.when },
+    { id: ids.price, label: t.s.price },
+    { id: ids.colors, label: t.s.colors },
+    { id: ids.compare, label: t.s.compare },
+    { id: ids.finish, label: c.finishTitle },
+    { id: ids.faq, label: t.s.faq },
+    { id: ids.sources, label: t.s.sources },
+  ]
+  const facts = [
+    { k: rateLabel, v: t.facts.price },
+    { k: f(c.stockValue), v: c.stockLabel },
+    { k: locale === "en" ? "0.05 mm" : "0,05 mm", v: t.facts.layer },
+    { k: `${BX} × ${BY} × ${BZ}`, v: t.facts.size },
+  ]
+  const faq = c.faq.map((item) => ({ q: item.q, a: f(item.a) }))
 
   const offers: SchemaOfferInput[] = [
-    { serviceName: `${c.name} (per cm³)`, price: String(RATE), unitText: "cm3", unitCode: "CMQ", description: c.tagline, url },
+    { serviceName: `${names[KEY].name} (per cm³)`, price: String(rate), unitText: "cm3", unitCode: "CMQ", description: names[KEY].tagline, url },
     { serviceName: locale === "en" ? "Setup per resin order" : "Setup per resinopdracht", price: String(RESIN_SETUP_EUR), url },
   ]
   const schemas = [
-    buildServiceSchema(t.service, offers, url, {
-      description: t.metaDescription,
+    buildServiceSchema(c.serviceName, offers, url, {
+      description: f(c.metaDescription),
       inLanguage,
       mainEntityOfPage: url,
       serviceType: locale === "en" ? "Resin 3D printing (MSLA)" : "Resin 3D-printen (MSLA)",
       areaServed: ["Herzele", "Gent", "Aalst", "Oost-Vlaanderen", "België"],
     }),
-    buildFaqPageSchema({ inLanguage, mainEntityOfPage: url, items: t.faq.map((f) => ({ q: f.q, a: f.a })) }),
+    buildFaqPageSchema({ inLanguage, mainEntityOfPage: url, items: faq }),
     buildBreadcrumbSchema({
       id: `${url}#breadcrumb`,
       inLanguage,
       items: [
         { name: t.crumbs[0], url: locale === "en" ? `${BASE}/en/` : `${BASE}/` },
-        { name: t.crumbs[1], url: locale === "en" ? `${BASE}/en/materials/` : `${BASE}/materials/` },
-        { name: t.crumbs[2], url },
+        { name: t.crumbs[1], url: locale === "en" ? `${BASE}/en/resin-3d-printen/` : `${BASE}/resin-3d-printen/` },
+        { name: names[KEY].name, url },
       ],
     }),
   ]
@@ -219,30 +241,47 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
     <main className="relative">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(100%_60%_at_80%_-10%,rgba(100,116,139,0.22),transparent_60%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(100%_60%_at_80%_-10%,rgba(99,102,241,0.18),transparent_60%),radial-gradient(60%_40%_at_0%_10%,rgba(16,185,129,0.10),transparent_60%)]"
       />
-      <section className="px-6 pb-12 pt-14 sm:px-8 lg:px-12">
+
+      {/* HERO */}
+      <section className="px-6 pb-10 pt-14 sm:px-8 lg:px-12">
         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-          <Reveal>
+          <Reveal className="stacked-content">
             <nav aria-label="Breadcrumb" className="text-xs text-slate-500">
-              <Link href={href("/")} className="hover:text-slate-800">{t.crumbs[0]}</Link>
-              <span aria-hidden className="mx-2">/</span>
-              <Link href={href("/materials")} className="hover:text-slate-800">{t.crumbs[1]}</Link>
-              <span aria-hidden className="mx-2">/</span>
-              <span aria-current="page">{t.crumbs[2]}</span>
+              <Link href={href("/")} className="hover:text-slate-800">
+                {t.crumbs[0]}
+              </Link>
+              <span aria-hidden className="mx-2">
+                /
+              </span>
+              <Link href={href("/resin-3d-printen")} className="hover:text-slate-800">
+                {t.crumbs[1]}
+              </Link>
+              <span aria-hidden className="mx-2">
+                /
+              </span>
+              <span aria-current="page">{names[KEY].name}</span>
             </nav>
-            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">{t.eyebrow}</p>
-            <h1 className="mt-3 text-balance text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">{t.h1}</h1>
-            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-700">{t.lead}</p>
+            <p className="mt-5 text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">{c.eyebrow}</p>
+            <h1 className="mt-3 text-balance text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">{c.h1}</h1>
+            <p className="mt-5 max-w-2xl text-lg leading-8 text-slate-700">{f(c.lead)}</p>
+            <ul className="mx-auto mt-5 grid max-w-xl gap-2.5 text-left text-sm text-slate-700 sm:text-base lg:mx-0">
+              {c.benefits.map((b) => (
+                <li key={f(b)} className="flex gap-3">
+                  <span className="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-emerald-500 text-white">
+                    <Check aria-hidden className="h-3.5 w-3.5" />
+                  </span>
+                  <span>{f(b)}</span>
+                </li>
+              ))}
+            </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <ShimmerButton href={contactHref} event={{ action: "cta_click", category: "resin_abs_hero", label: "quote" }}>
-                {t.cta}
+              <ShimmerButton href={contactHref} event={{ action: "cta_click", category: `resin_${slug}_hero`, label: "quote" }}>
+                {c.cta}
               </ShimmerButton>
-              <Link
-                href={href("/resin-3d-printen")}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/80 px-5 py-3 text-sm font-semibold text-slate-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-white"
-              >
-                {t.pillar}
+              <Link href={`#${ids.price}`} className={SECONDARY_BTN}>
+                {t.ctaPrice}
               </Link>
             </div>
             <p className="mt-5 text-xs font-medium uppercase tracking-[0.15em] text-slate-500">
@@ -250,26 +289,22 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
             </p>
           </Reveal>
 
-          {/* Visual: staal van de resin met kerncijfers, geen fabrieksfoto */}
+          {/* Staal met kerncijfers */}
           <Reveal delay={0.15}>
             <div className="relative overflow-hidden rounded-3xl border border-slate-200/70 bg-white/60 p-6 shadow-xl shadow-indigo-500/10 backdrop-blur dark:border-slate-700/60 dark:bg-slate-900/50">
-              <div
-                aria-hidden
-                className="absolute -right-16 -top-16 h-72 w-72 rounded-full opacity-90 blur-[2px]"
-                style={{ background: info.swatch }}
-              />
+              <div aria-hidden className="absolute -right-16 -top-16 h-72 w-72 rounded-full opacity-90 blur-[2px]" style={{ background: info.swatch }} />
               <div
                 aria-hidden
                 className="absolute -right-10 -top-10 h-60 w-60 rounded-full bg-[radial-gradient(circle_at_35%_30%,rgba(255,255,255,0.55),transparent_45%)]"
               />
               <div className="relative">
                 <p className="text-xs font-semibold uppercase tracking-[0.3em] text-slate-500">X3DPrints · M7 Pro</p>
-                <p className="mt-2 text-3xl font-bold text-slate-900">{c.name}</p>
+                <p className="mt-2 text-3xl font-bold text-slate-900">{names[KEY].name}</p>
                 <dl className="mt-16 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-200/80">
-                  {t.facts.map((f) => (
-                    <div key={f.v} className="bg-white/90 px-4 py-4">
-                      <dt className="text-[11px] uppercase tracking-[0.15em] text-slate-500">{f.v}</dt>
-                      <dd className="mt-1 text-xl font-bold tabular-nums text-slate-900">{f.k}</dd>
+                  {facts.map((fact) => (
+                    <div key={fact.v} className="bg-white/90 px-4 py-4">
+                      <dt className="text-[11px] uppercase tracking-[0.15em] text-slate-500">{fact.v}</dt>
+                      <dd className="mt-1 text-xl font-bold tabular-nums text-slate-900">{fact.k}</dd>
                     </div>
                   ))}
                 </dl>
@@ -278,46 +313,45 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
           </Reveal>
         </div>
         <div className="mx-auto mt-8 max-w-6xl">
-          <ContentTableOfContents
-            title={t.toc}
-            className="max-w-2xl"
-            items={[
-              { id: ids.when, label: t.s.when },
-              { id: ids.compare, label: t.s.compare },
-              { id: ids.colors, label: locale === "en" ? "Colours" : "Kleuren" },
-              { id: ids.photos, label: locale === "en" ? "Example prints" : "Voorbeeldprints" },
-              { id: ids.finish, label: t.s.finish },
-              { id: ids.price, label: t.s.price },
-              { id: ids.faq, label: t.s.faq },
-              { id: ids.sources, label: t.s.sources },
-            ]}
-          />
+          <ContentTableOfContents title={t.toc} className="max-w-2xl" items={toc} />
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
+      {/* BEWIJS */}
+      {hasPhotos ? (
+        <section className={SECTION}>
+          <div className="mx-auto max-w-6xl">
+            <ResinGallery locale={locale} id={ids.photos} pageUrl={url} only={KEY} title={`${t.s.photos}: ${names[KEY].name}`} />
+          </div>
+        </section>
+      ) : null}
+
+      {/* WAARVOOR */}
+      <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <h2 id={ids.when} className="scroll-mt-28 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.s.when}</h2>
+            <h2 id={ids.when} className={H2}>
+              {c.whenTitle}
+            </h2>
           </Reveal>
           <div className="mt-6 grid gap-4 md:grid-cols-2">
             <GlassCard className="p-6">
-              <h3 className="text-base font-semibold text-emerald-700">{t.yes}</h3>
+              <h3 className="text-base font-semibold text-emerald-700">{t.s.when}</h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                {c.bestFor.map((b) => (
+                {c.when.map((b) => (
                   <li key={b} className="flex gap-2">
-                    <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-emerald-500" aria-hidden />
+                    <Check aria-hidden className="mt-0.5 h-4 w-4 flex-none text-emerald-500" />
                     <span>{b}</span>
                   </li>
                 ))}
               </ul>
             </GlassCard>
             <GlassCard className="p-6">
-              <h3 className="text-base font-semibold text-amber-700">{t.no}</h3>
+              <h3 className="text-base font-semibold text-slate-700">{c.notTitle}</h3>
               <ul className="mt-3 space-y-2 text-sm text-slate-700">
-                {t.noList.map((b) => (
+                {c.notFor.map((b) => (
                   <li key={b} className="flex gap-2">
-                    <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-amber-500" aria-hidden />
+                    <span className="mt-2 h-1.5 w-1.5 flex-none rounded-full bg-slate-400" aria-hidden />
                     <span>{b}</span>
                   </li>
                 ))}
@@ -327,43 +361,61 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
+      {/* PRIJS */}
+      <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
-          <Reveal>
-            <h2 id={ids.compare} className="scroll-mt-28 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.s.compare}</h2>
+          <Reveal className="max-w-3xl">
+            <h2 id={ids.price} className={H2}>
+              {t.s.price}: {names[KEY].name}
+            </h2>
+            <p className="mt-3 text-slate-600">{t.priceIntro}</p>
           </Reveal>
-          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm">
-            <table className="w-full min-w-[640px] text-left text-sm text-slate-700">
-              <caption className="sr-only">{t.compareCaption}</caption>
-              <thead>
-                <tr className="border-b border-slate-200/80">
-                  {t.compareHead.map((h, i) => (
-                    <th
-                      key={`${h}-${i}`}
-                      scope="col"
-                      className={`px-5 py-4 text-xs font-semibold uppercase tracking-[0.15em] ${i === 1 ? "bg-slate-100 text-slate-900" : "text-slate-500"}`}
-                    >
+          <div className="mt-6">
+            <ResinPriceCalculator
+              locale={locale}
+              options={resinCalcOptions(locale)}
+              setupEur={RESIN_SETUP_EUR}
+              source={`resin_calculator_${slug.replace(/-/g, "_")}`}
+              defaultKey={KEY}
+            />
+          </div>
+          <h3 className="mt-10 text-lg font-semibold text-slate-900">{t.examples}</h3>
+          <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90">
+            <table className="w-full text-left text-sm text-slate-700">
+              <caption className="sr-only">
+                {t.examples}: {names[KEY].name}
+              </caption>
+              <thead className="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-500">
+                <tr>
+                  {t.exHead.map((h) => (
+                    <th key={h} scope="col" className="px-4 py-3 font-semibold">
                       {h}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {t.compareRows.map((row) => (
-                  <tr key={row[0]} className="border-t border-slate-200/70">
-                    <th scope="row" className="px-5 py-4 font-semibold text-slate-900">{row[0]}</th>
-                    <td className="bg-slate-50 px-5 py-4 font-medium text-slate-900">{row[1]}</td>
-                    <td className="px-5 py-4">{row[2]}</td>
-                    <td className="px-5 py-4">{row[3]}</td>
+                {RESIN_EXAMPLES.map((ex) => (
+                  <tr key={ex.id} className="border-t border-slate-200/70">
+                    <th scope="row" className="px-4 py-3 font-semibold text-slate-900">
+                      {locale === "en" ? ex.en : ex.nl}
+                    </th>
+                    <td className="px-4 py-3 tabular-nums">{nf.format(ex.volumeCm3)} cm³</td>
+                    <td className="px-4 py-3 font-semibold tabular-nums text-slate-900">
+                      {RESIN_RATE_IS_FROM[KEY] ? `${t.from} ` : ""}
+                      {eur(resinJobEstimate(KEY, ex.volumeCm3) ?? 0, locale, 0)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="mt-3 text-xs leading-5 text-slate-500">{t.priceNote}</p>
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
+      {/* KLEUREN */}
+      <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <ResinColors locale={locale} id={ids.colors} only={KEY} />
@@ -371,62 +423,98 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
+      {/* VERGELIJKING */}
+      <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
-          <ResinGallery locale={locale} id={ids.photos} pageUrl={url} only={KEY} />
+          <Reveal>
+            <h2 id={ids.compare} className={H2}>
+              {t.s.compare}
+            </h2>
+          </Reveal>
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm">
+            <table className="w-full min-w-[680px] text-left text-sm text-slate-700">
+              <caption className="sr-only">{t.compareCaption}</caption>
+              <thead className="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-500">
+                <tr>
+                  {t.compareHead.map((h) => (
+                    <th key={h} scope="col" className="px-4 py-3 font-semibold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {RESIN_DETAIL_ORDER.map((k) => {
+                  const current = k === KEY
+                  const r = publicResinRate(k) ?? 0
+                  return (
+                    <tr key={k} className={`border-t border-slate-200/70 ${current ? "bg-indigo-50/70" : ""}`}>
+                      <th scope="row" className="px-4 py-3">
+                        {current ? (
+                          <span className="font-semibold text-slate-900">
+                            {names[k].name} <span className="ml-1 text-xs font-normal text-indigo-600">({t.current})</span>
+                          </span>
+                        ) : (
+                          <Link href={href(`/materials/${resinDetailSlug(k)}`)} className="font-semibold text-indigo-600 hover:text-indigo-700">
+                            {names[k].name}
+                          </Link>
+                        )}
+                      </th>
+                      <td className="px-4 py-3">{traits[k].detail}</td>
+                      <td className="px-4 py-3">{traits[k].toughness}</td>
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold tabular-nums text-slate-900">
+                        {RESIN_RATE_IS_FROM[k] ? `${t.from} ` : ""}
+                        {eur(r, locale)}
+                      </td>
+                      <td className="px-4 py-3">{traits[k].typical}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-sm text-slate-600">
+            {t.fdmNote}{" "}
+            <Link href={href("/3d-printen")} className="font-semibold text-emerald-600 hover:text-emerald-700">
+              {t.fdmLink} <span aria-hidden>-&gt;</span>
+            </Link>
+          </p>
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
+      {/* AFWERKING */}
+      <section className={SECTION}>
+        <div className="mx-auto max-w-4xl">
           <Reveal>
-            <h2 id={ids.finish} className="scroll-mt-28 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t.s.finish}</h2>
-            <div className="mt-4 space-y-3 text-sm leading-6 text-slate-700">
-              {t.finishBody.map((p) => (
-                <p key={p.slice(0, 20)}>{p}</p>
+            <h2 id={ids.finish} className="scroll-mt-28 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {c.finishTitle}
+            </h2>
+            <div className="mt-4 space-y-3 text-base leading-7 text-slate-700">
+              {c.finish.map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
               ))}
             </div>
           </Reveal>
-          <Reveal delay={0.1}>
-            <h2 id={ids.price} className="scroll-mt-28 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{t.s.price}</h2>
-            <p className="mt-4 text-sm text-slate-700">{t.priceIntro}</p>
-            <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200/80 bg-white/90">
-              <table className="w-full text-left text-sm text-slate-700">
-                <caption className="sr-only">{t.priceCaption}</caption>
-                <thead className="bg-slate-50 text-xs uppercase tracking-[0.12em] text-slate-500">
-                  <tr>
-                    {t.priceHead.map((h) => (
-                      <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {RESIN_EXAMPLES.map((ex) => (
-                    <tr key={ex.id} className="border-t border-slate-200/70">
-                      <th scope="row" className="px-4 py-3 font-semibold text-slate-900">{locale === "en" ? ex.en : ex.nl}</th>
-                      <td className="px-4 py-3 tabular-nums">
-                        {new Intl.NumberFormat(locale === "en" ? "en-BE" : "nl-BE").format(ex.volumeCm3)} cm³
-                      </td>
-                      <td className="px-4 py-3 font-semibold tabular-nums text-slate-900">{eur(resinJobEstimate(KEY, ex.volumeCm3) ?? 0, locale, 0)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <p className="mt-3 text-xs text-slate-500">{t.priceNote}</p>
-          </Reveal>
         </div>
       </section>
 
-      <section className="px-6 pb-14 sm:px-8 lg:px-12">
+      {/* FAQ */}
+      <section className={SECTION}>
         <div className="mx-auto max-w-4xl">
-          <h2 id={ids.faq} className="scroll-mt-28 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.s.faq}</h2>
+          <h2 id={ids.faq} className={H2}>
+            {t.s.faq}: {names[KEY].name}
+          </h2>
           <div className="mt-6 divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white/90 shadow-sm">
-            {t.faq.map((item) => (
+            {faq.map((item) => (
               <details key={item.q} className="group p-5 [&_summary::-webkit-details-marker]:hidden">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold text-slate-900">
                   <h3 className="text-base">{item.q}</h3>
-                  <span aria-hidden className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full border border-slate-300 text-slate-500 transition group-open:rotate-45">+</span>
+                  <span
+                    aria-hidden
+                    className="mt-0.5 flex h-6 w-6 flex-none items-center justify-center rounded-full border border-slate-300 text-slate-500 transition group-open:rotate-45"
+                  >
+                    +
+                  </span>
                 </summary>
                 <p className="mt-3 text-sm leading-6 text-slate-600">{item.a}</p>
               </details>
@@ -435,30 +523,79 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
         </div>
       </section>
 
+      {/* SLOT-CTA */}
+      <section className={SECTION}>
+        <div className="mx-auto max-w-6xl">
+          <Reveal>
+            <GlassCard className="relative overflow-hidden rounded-3xl border border-white/30 bg-white/80 px-8 py-10 shadow-xl backdrop-blur sm:px-12">
+              <div className="absolute inset-0 bg-gradient-to-r from-emerald-400/10 via-cyan-400/10 to-sky-400/10" aria-hidden />
+              <div className="relative grid items-center gap-6 lg:grid-cols-[1.4fr_1fr]">
+                <div>
+                  <h2 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{t.ctaTitle}</h2>
+                  <p className="mt-3 max-w-xl text-slate-600">{t.ctaBody}</p>
+                </div>
+                <div className="flex flex-wrap gap-3 lg:justify-end">
+                  <ShimmerButton href={contactHref} event={{ action: "cta_click", category: `resin_${slug}_footer`, label: "quote" }}>
+                    {c.cta}
+                  </ShimmerButton>
+                  <Link href={`#${ids.price}`} className={SECONDARY_BTN}>
+                    {t.ctaPrice}
+                  </Link>
+                </div>
+              </div>
+            </GlassCard>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ANDERE TYPES + BRONNEN */}
       <section className="px-6 pb-20 sm:px-8 lg:px-12">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-8">
-          <div className="flex flex-wrap gap-3">
-            <ShimmerButton href={contactHref} event={{ action: "cta_click", category: "resin_abs_footer", label: "quote" }}>
-              {t.cta}
-            </ShimmerButton>
-            <Link href={href("/resin-3d-printen")} className="inline-flex items-center gap-2 px-2 py-3 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
-              {t.pillar} <span aria-hidden>-&gt;</span>
-            </Link>
-            <Link href={`${href("/materials")}#resin`} className="inline-flex items-center gap-2 px-2 py-3 text-sm font-semibold text-emerald-600 hover:text-emerald-700">
-              {t.materialsLink} <span aria-hidden>-&gt;</span>
-            </Link>
-          </div>
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[1.3fr_0.7fr]">
+          <nav aria-labelledby={`${slug}-others`}>
+            <h2 id={`${slug}-others`} className="text-xl font-semibold text-slate-900">
+              {t.s.others}
+            </h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {RESIN_DETAIL_ORDER.filter((k) => k !== KEY).map((k) => (
+                <li key={k}>
+                  <Link
+                    href={href(`/materials/${resinDetailSlug(k)}`)}
+                    className="flex h-full items-start gap-3 rounded-2xl border border-slate-200/80 bg-white/85 p-4 transition hover:-translate-y-0.5 hover:border-indigo-200"
+                  >
+                    <span aria-hidden className="h-9 w-9 flex-none rounded-xl ring-1 ring-black/5" style={{ background: RESINS[k].swatch }} />
+                    <span>
+                      <span className="block font-semibold text-slate-900">{names[k].name}</span>
+                      <span className="mt-0.5 block text-sm text-slate-600">{names[k].tagline}</span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+              <li>
+                <Link
+                  href={href("/resin-3d-printen")}
+                  className="flex h-full items-center rounded-2xl border border-slate-900 bg-slate-900 p-4 font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-800"
+                >
+                  {t.pillar} <span aria-hidden className="ml-2">-&gt;</span>
+                </Link>
+              </li>
+            </ul>
+          </nav>
           <div>
-            <h2 id={ids.sources} className="scroll-mt-28 text-lg font-semibold text-slate-900">{t.s.sources}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <h2 id={ids.sources} className="scroll-mt-28 text-xl font-semibold text-slate-900">
+              {t.s.sources}
+            </h2>
+            <ul className="mt-4 space-y-2 text-sm">
               {RESIN_SOURCES.map((s) => (
                 <li key={s.url}>
                   <cite className="not-italic">
-                    <a href={s.url} rel="noopener" target="_blank" className="text-indigo-600 underline underline-offset-4">{s.label}</a>
+                    <a href={s.url} rel="noopener" target="_blank" className="text-indigo-600 underline underline-offset-4">
+                      {s.label}
+                    </a>
                   </cite>
                 </li>
               ))}
             </ul>
+            <p className="mt-5 text-xs text-slate-500">{t.author}</p>
           </div>
         </div>
       </section>

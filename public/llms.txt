@@ -18,7 +18,10 @@ High-value URLs (use canonicals):
 - https://www.x3dprints.be/
 - https://www.x3dprints.be/3d-printen/
 - https://www.x3dprints.be/resin-3d-printen/
+- https://www.x3dprints.be/materials/standard-resin/
 - https://www.x3dprints.be/materials/abs-like-resin/
+- https://www.x3dprints.be/materials/high-detail-resin/
+- https://www.x3dprints.be/materials/specialty-resin/
 - https://www.x3dprints.be/services/
 - https://www.x3dprints.be/materials/
 - https://www.x3dprints.be/materials#material-suggestion-tool

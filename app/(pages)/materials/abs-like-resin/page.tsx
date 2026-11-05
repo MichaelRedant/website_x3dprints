@@ -3,8 +3,8 @@
 import type { Metadata } from "next"
 import ResinMaterialPage, { getResinMaterialMetadata } from "@/components/resin/ResinMaterialPage"
 
-export const metadata: Metadata = getResinMaterialMetadata("nl")
+export const metadata: Metadata = getResinMaterialMetadata("ABS_LIKE", "nl")
 
 export default function Page() {
-  return <ResinMaterialPage locale="nl" />
+  return <ResinMaterialPage resinKey="ABS_LIKE" locale="nl" />
 }

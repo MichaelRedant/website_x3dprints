@@ -137,7 +137,6 @@ export default function ResinGallery({ locale, id, pageUrl, only, title }: Props
           </section>
         ))}
       </div>
-      <p className="mt-4 text-xs text-slate-500">{t.credit}</p>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />
     </div>
   )

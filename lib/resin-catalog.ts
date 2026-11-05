@@ -39,18 +39,21 @@ export const RESINS: Record<ResinKey, ResinInfo> = {
   },
   STANDARD: {
     key: "STANDARD",
+    detailSlug: "standard-resin",
     availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#d6d9de 0%,#a9afb7 60%,#e6e8eb 100%)",
   },
   HIGH_DETAIL: {
     key: "HIGH_DETAIL",
+    detailSlug: "high-detail-resin",
     availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#c7ccd3 0%,#8c949e 50%,#dfe3e7 100%)",
   },
   SPECIALTY: {
     key: "SPECIALTY",
+    detailSlug: "specialty-resin",
     availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#cfe8ff 0%,#9cc7ef 45%,#eef6ff 100%)",
@@ -378,4 +381,4 @@ export const RESIN_PHOTOS: ResinPhoto[] = [
 ]
 
 /** Laatste inhoudelijke wijziging van de resinpagina's (pagina en sitemap gebruiken dezelfde datum). */
-export const RESIN_LAST_UPDATED = "2026-11-05"
+export const RESIN_LAST_UPDATED = "2026-11-06"
