@@ -77,6 +77,8 @@ const UI = {
   nl: {
     crumbs: ["Home", "Resin 3D printen"],
     ctaPrice: "Bereken je prijs",
+    ctaColors: "Bekijk de kleuren",
+    ctaDirect: "Liever meteen een bericht sturen",
     updated: "Laatst bijgewerkt",
     toc: "Inhoud",
     facts: { price: "per cm³", layer: "laagdikte", size: "max. mm" },
@@ -109,6 +111,8 @@ const UI = {
   en: {
     crumbs: ["Home", "Resin 3D printing"],
     ctaPrice: "Calculate your price",
+    ctaColors: "See the colours",
+    ctaDirect: "Rather send a message straight away",
     updated: "Last updated",
     toc: "Contents",
     facts: { price: "per cm³", layer: "layer height", size: "max. mm" },
@@ -277,11 +281,12 @@ export default function ResinMaterialPage({ resinKey, locale }: { resinKey: Resi
               ))}
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <ShimmerButton href={contactHref} event={{ action: "cta_click", category: `resin_${slug}_hero`, label: "quote" }}>
+              {/* Aanvragen loopt via de prijsberekening: daar kies je kleur, grootte en aantal. */}
+              <ShimmerButton href={`#${ids.price}`} event={{ action: "cta_click", category: `resin_${slug}_hero`, label: "quote" }}>
                 {c.cta}
               </ShimmerButton>
-              <Link href={`#${ids.price}`} className={SECONDARY_BTN}>
-                {t.ctaPrice}
+              <Link href={`#${ids.colors}`} className={SECONDARY_BTN}>
+                {t.ctaColors}
               </Link>
             </div>
             <p className="mt-5 text-xs font-medium uppercase tracking-[0.15em] text-slate-500">
@@ -418,7 +423,7 @@ export default function ResinMaterialPage({ resinKey, locale }: { resinKey: Resi
       <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <ResinColors locale={locale} id={ids.colors} only={KEY} />
+            <ResinColors locale={locale} id={ids.colors} only={KEY} pickTarget={ids.price} />
           </Reveal>
         </div>
       </section>
@@ -535,11 +540,11 @@ export default function ResinMaterialPage({ resinKey, locale }: { resinKey: Resi
                   <p className="mt-3 max-w-xl text-slate-600">{t.ctaBody}</p>
                 </div>
                 <div className="flex flex-wrap gap-3 lg:justify-end">
-                  <ShimmerButton href={contactHref} event={{ action: "cta_click", category: `resin_${slug}_footer`, label: "quote" }}>
+                  <ShimmerButton href={`#${ids.price}`} event={{ action: "cta_click", category: `resin_${slug}_footer`, label: "quote" }}>
                     {c.cta}
                   </ShimmerButton>
-                  <Link href={`#${ids.price}`} className={SECONDARY_BTN}>
-                    {t.ctaPrice}
+                  <Link href={contactHref} className={SECONDARY_BTN}>
+                    {t.ctaDirect}
                   </Link>
                 </div>
               </div>

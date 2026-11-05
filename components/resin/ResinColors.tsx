@@ -11,6 +11,8 @@ type Props = {
   id: string
   /** Enkel deze resin tonen (detailpagina), met kleinere kop. */
   only?: ResinKey
+  /** Id van de prijsberekening: maakt de vierkantjes klikbaar om die kleur te kiezen. */
+  pickTarget?: string
 }
 
 const CHECKER =
@@ -41,6 +43,8 @@ const COPY = {
     legendOrder: "Andere kleuren: leverbaar, ik bestel ze voor jouw project.",
     legendTransl: "Dambord = doorschijnend of transparant.",
     legendScreen: "Kleuren op een scherm wijken altijd wat af van de echte resin.",
+    pick: "Kies deze kleur",
+    pickHint: "Klik op een kleur: je prijsberekening neemt ze meteen over, en ze staat in je offerteaanvraag.",
     monoTitle: "Geen meerkleurige prints in resin",
     monoBody:
       "Een resinprinter print uit één bak met één kleur hars. Een stuk met meerdere kleuren in één print kan dus niet. Wil je toch meer kleuren, dan zijn er drie goede routes:",
@@ -68,6 +72,8 @@ const COPY = {
     legendOrder: "Other colours: available, ordered for your project.",
     legendTransl: "Checkerboard = translucent or clear.",
     legendScreen: "Colours on a screen always differ a little from the real resin.",
+    pick: "Choose this colour",
+    pickHint: "Tap a colour: your price calculation takes it over straight away, and it is included in your quote request.",
     monoTitle: "No multicolour prints in resin",
     monoBody:
       "A resin printer prints from one vat with one colour of resin. A part with several colours in one print is therefore not possible. Want more colours anyway? There are three good routes:",
@@ -81,7 +87,7 @@ const COPY = {
   },
 } as const
 
-export default function ResinColors({ locale, id, only }: Props) {
+export default function ResinColors({ locale, id, only, pickTarget }: Props) {
   const t = COPY[locale]
   const names = resinCopyByLocale(locale)
   const groups = only
@@ -103,6 +109,7 @@ export default function ResinColors({ locale, id, only }: Props) {
         {only ? `${t.titleOnly}: ${names[only].name}` : t.title}
       </H>
       <p className="mt-3 max-w-3xl text-slate-600">{only ? t.introOnly(count, names[only].name) : t.intro(count)}</p>
+      {pickTarget ? <p className="mt-2 max-w-3xl text-sm font-medium text-indigo-600">{t.pickHint}</p> : null}
 
       <div className="mt-6 space-y-4">
         {groups.map((group) => {
@@ -132,8 +139,8 @@ export default function ResinColors({ locale, id, only }: Props) {
               <ul className="mt-4 grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8">
                 {group.colors.map((color) => {
                   const label = locale === "en" ? color.en : color.nl
-                  return (
-                    <li key={color.anycubic} className="min-w-0" title={`${label} (${color.anycubic})${color.translucent ? `, ${t.transl}` : ""}`}>
+                  const inner = (
+                    <>
                       <span
                         aria-hidden
                         className={`relative block aspect-square w-full max-w-16 rounded-xl border shadow-sm ${
@@ -154,6 +161,26 @@ export default function ResinColors({ locale, id, only }: Props) {
                         <span className="block text-[10px] font-semibold uppercase tracking-wide text-emerald-700">{t.inHouse}</span>
                       ) : (
                         <span className="block truncate text-[10px] text-slate-500">{color.anycubic}</span>
+                      )}
+                    </>
+                  )
+                  const title = `${label} (${color.anycubic})${color.translucent ? `, ${t.transl}` : ""}`
+                  return (
+                    <li key={color.anycubic} className="min-w-0" title={title}>
+                      {pickTarget ? (
+                        // Klik = naar de prijsberekening met deze kleur gekozen.
+                        <a
+                          href={`?resin=${group.resin}&kleur=${encodeURIComponent(color.anycubic)}#${pickTarget}`}
+                          data-resin-pick=""
+                          data-resin={group.resin}
+                          data-kleur={color.anycubic}
+                          aria-label={`${t.pick}: ${label} (${names[group.resin].name})`}
+                          className="group block rounded-xl transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                        >
+                          {inner}
+                        </a>
+                      ) : (
+                        inner
                       )}
                     </li>
                   )

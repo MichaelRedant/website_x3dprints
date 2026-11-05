@@ -3,7 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { localizeHref } from "@/lib/i18n/paths"
-import { RESIN_ORDER, RESIN_PHOTOS, type ResinKey, type ResinPhoto, resinCopyByLocale } from "@/lib/resin-catalog"
+import { RESINS, RESIN_ORDER, RESIN_PHOTOS, type ResinKey, type ResinPhoto, resinCopyByLocale } from "@/lib/resin-catalog"
 import { buildImageGallerySchema, buildImageObjectSchema } from "@/lib/seo"
 
 type Props = {
@@ -96,9 +96,9 @@ export default function ResinGallery({ locale, id, pageUrl, only, title }: Props
                 <h3 id={`${id}-${group.key}`} className="text-lg font-semibold text-slate-900">
                   {names[group.key].name}
                 </h3>
-                {group.key === "ABS_LIKE" ? (
+                {RESINS[group.key].detailSlug ? (
                   <Link
-                    href={localizeHref("/materials/abs-like-resin", locale)}
+                    href={localizeHref(`/materials/${RESINS[group.key].detailSlug}`, locale)}
                     className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
                   >
                     {t.more} {names[group.key].name} <span aria-hidden>-&gt;</span>
@@ -107,8 +107,10 @@ export default function ResinGallery({ locale, id, pageUrl, only, title }: Props
               </div>
             )}
             <ul className="mt-3 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-              {group.items.map((photo) => (
-                <li key={photo.src}>
+              {group.items.map((photo) => {
+                // Op de overzichtspagina is elke foto een link naar de pagina van zijn resintype.
+                const target = !only && RESINS[photo.resin].detailSlug ? localizeHref(`/materials/${RESINS[photo.resin].detailSlug}`, locale) : null
+                const figure = (
                   <figure className="group h-full overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                     {/* Vast wit, ook in donkere modus: de foto's hebben een witte studio-achtergrond. */}
                     <div className="relative aspect-square" style={{ background: "#ffffff" }}>
@@ -129,10 +131,29 @@ export default function ResinGallery({ locale, id, pageUrl, only, title }: Props
                       <span className="mt-1 block text-xs text-slate-500">
                         {t.printedIn} {photo.resinProduct}
                       </span>
+                      {target ? (
+                        <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 group-hover:text-indigo-700">
+                          {t.more} {names[photo.resin].name} <span aria-hidden>-&gt;</span>
+                        </span>
+                      ) : null}
                     </figcaption>
                   </figure>
-                </li>
-              ))}
+                )
+                return (
+                  <li key={photo.src}>
+                    {target ? (
+                      <Link
+                        href={target}
+                        className="block h-full rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                      >
+                        {figure}
+                      </Link>
+                    ) : (
+                      figure
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           </section>
         ))}

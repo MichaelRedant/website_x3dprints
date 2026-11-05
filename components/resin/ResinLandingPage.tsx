@@ -85,7 +85,7 @@ const COPY = {
       "Gratis afhalen in Herzele, 24 op 7, of verzending in heel België",
     ],
     ctaQuote: "Vraag je resinprint aan",
-    ctaPrice: "Bereken je prijs",
+    ctaPrice: "Vergelijk de resins",
     facts: [
       { k: `${BX} × ${BY} × ${BZ} mm`, v: "maximale printgrootte" },
       { k: "0,05 mm", v: "laagdikte" },
@@ -120,6 +120,7 @@ const COPY = {
     materialsIntro: "Elke resin heeft één duidelijke prijs per cm³. Twijfel je? Ik raad je de juiste aan voor jouw stuk.",
     available: "Beschikbaar",
     onRequest: "Op aanvraag",
+    pickResin: "Kies deze resin",
     from: "vanaf",
     readMore: "Alles over",
     priceIntro: `Kies je resin, de grootte en het aantal: je ziet meteen je prijs. Je betaalt per cm³ netto modelvolume plus ${eur(RESIN_SETUP_EUR, "nl")} setup per opdracht, en meerdere stukken in één opdracht delen die setup.`,
@@ -189,7 +190,7 @@ const COPY = {
     breadcrumbSelf: "Resin 3D printen",
     ctaTitle: "Klaar om je model in resin te zien?",
     ctaBody: "Stuur je bestand of link. Ik kijk het zelf na en je krijgt een duidelijke prijs, zonder verplichtingen.",
-    ctaSecondary: "Eerst je prijs berekenen",
+    ctaSecondary: "Liever meteen een bericht sturen",
     contactMaterial: "Resin",
     related: [
       { href: "/3d-printen", t: "3D printen met filament", d: "Voor onderdelen, behuizingen en grote stukken." },
@@ -215,7 +216,7 @@ const COPY = {
       "Free pickup in Herzele, 24/7, or shipping across Belgium",
     ],
     ctaQuote: "Request your resin print",
-    ctaPrice: "Calculate your price",
+    ctaPrice: "Compare the resins",
     facts: [
       { k: `${BX} × ${BY} × ${BZ} mm`, v: "maximum print size" },
       { k: "0.05 mm", v: "layer height" },
@@ -250,6 +251,7 @@ const COPY = {
     materialsIntro: "Every resin has one clear price per cm³. Not sure? I will recommend the right one for your part.",
     available: "Available",
     onRequest: "On request",
+    pickResin: "Choose this resin",
     from: "from",
     readMore: "All about",
     priceIntro: `Choose your resin, size and quantity: you see your price straight away. You pay per cm³ of net model volume plus ${eur(RESIN_SETUP_EUR, "en")} setup per order, and several pieces in one order share that setup.`,
@@ -319,7 +321,7 @@ const COPY = {
     breadcrumbSelf: "Resin 3D printing",
     ctaTitle: "Ready to see your model in resin?",
     ctaBody: "Send your file or link. I check it myself and you get a clear price, no strings attached.",
-    ctaSecondary: "Calculate your price first",
+    ctaSecondary: "Rather send a message straight away",
     contactMaterial: "Resin",
     related: [
       { href: "/3d-printen", t: "Filament 3D printing", d: "For parts, housings and large pieces." },
@@ -489,10 +491,11 @@ export default function ResinLandingPage({ locale }: { locale: Locale }) {
               ))}
             </ul>
             <div className="mt-7 flex flex-wrap gap-3">
-              <ShimmerButton href={contactHref} event={{ action: "cta_click", category: "resin_hero", label: "quote" }}>
+              {/* Aanvragen loopt via de prijsberekening: daar kies je resin, kleur, grootte en aantal. */}
+              <ShimmerButton href={`#${IDS.price}`} event={{ action: "cta_click", category: "resin_hero", label: "quote" }}>
                 {t.ctaQuote}
               </ShimmerButton>
-              <Link href={`#${IDS.price}`} className={SECONDARY_BTN}>
+              <Link href={`#${IDS.materials}`} className={SECONDARY_BTN}>
                 {t.ctaPrice}
               </Link>
             </div>
@@ -599,14 +602,24 @@ export default function ResinLandingPage({ locale }: { locale: Locale }) {
                       ))}
                     </ul>
                     <p className="mt-3 text-xs text-slate-500">{c.notFor}</p>
-                    {info.detailSlug ? (
-                      <Link
-                        href={href(`/materials/${info.detailSlug}`)}
-                        className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
-                      >
-                        {t.readMore} {c.name} <span aria-hidden>-&gt;</span>
-                      </Link>
-                    ) : null}
+                    <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 pt-5">
+                      {rate !== null ? (
+                        // Kiest deze resin in de prijsberekening hieronder (zonder herladen, zie ResinPriceCalculator).
+                        <a
+                          href={`?resin=${key}#${IDS.price}`}
+                          data-resin-pick=""
+                          data-resin={key}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+                        >
+                          {t.pickResin}
+                        </a>
+                      ) : null}
+                      {info.detailSlug ? (
+                        <Link href={href(`/materials/${info.detailSlug}`)} className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+                          {t.readMore} {c.name} <span aria-hidden>-&gt;</span>
+                        </Link>
+                      ) : null}
+                    </div>
                   </GlassCard>
                 </Reveal>
               )
@@ -667,7 +680,7 @@ export default function ResinLandingPage({ locale }: { locale: Locale }) {
       <section className={SECTION}>
         <div className="mx-auto max-w-6xl">
           <Reveal>
-            <ResinColors locale={locale} id={IDS.colors} />
+            <ResinColors locale={locale} id={IDS.colors} pickTarget={IDS.price} />
           </Reveal>
         </div>
       </section>
@@ -843,10 +856,10 @@ export default function ResinLandingPage({ locale }: { locale: Locale }) {
                   <p className="mt-3 max-w-xl text-slate-600">{t.ctaBody}</p>
                 </div>
                 <div className="flex flex-wrap gap-3 lg:justify-end">
-                  <ShimmerButton href={contactHref} event={{ action: "cta_click", category: "resin_footer", label: "quote" }}>
+                  <ShimmerButton href={`#${IDS.price}`} event={{ action: "cta_click", category: "resin_footer", label: "quote" }}>
                     {t.ctaQuote}
                   </ShimmerButton>
-                  <Link href={`#${IDS.price}`} className={SECONDARY_BTN}>
+                  <Link href={contactHref} className={SECONDARY_BTN}>
                     {t.ctaSecondary}
                   </Link>
                 </div>

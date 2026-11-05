@@ -8,12 +8,29 @@ import { trackEvent } from "@/lib/analytics"
 import { localizeHref } from "@/lib/i18n/paths"
 import { RESIN_SIZE_PRESETS, resinOrderTotal, type ResinPresetId } from "@/lib/resin-public"
 
+export type ResinCalcColor = {
+  /** Naam bij Anycubic (stabiel, ook gebruikt in ?kleur=). */
+  id: string
+  label: string
+  hex: string
+  translucent: boolean
+  inStock: boolean
+}
+
 export type ResinCalcOption = {
   key: string
   name: string
   tagline: string
   rate: number
   rateIsFrom: boolean
+  colors: ResinCalcColor[]
+}
+
+const NO_PREFERENCE = "none"
+const CHECKER = "conic-gradient(#e2e8f0 0 25%, #ffffff 0 50%, #e2e8f0 0 75%, #ffffff 0) 0 0 / 8px 8px"
+
+function swatchBackground(c: ResinCalcColor) {
+  return c.translucent ? `linear-gradient(${c.hex}b3, ${c.hex}b3), ${CHECKER}` : c.hex
 }
 
 type Props = {
@@ -45,6 +62,11 @@ const COPY = {
     cta: "Vraag deze prijs aan",
     quoteIntro: "Resinprijs via de prijsberekening",
     series: "Meer dan 10 stuks? Dan maak ik een scherpe prijs op maat.",
+    color: "4. Welke kleur?",
+    noPref: "Geen voorkeur",
+    noPrefHint: "Ik kies mee",
+    inStock: "op voorraad",
+    colorLine: (c: string) => `Kleur: ${c}`,
   },
   en: {
     resin: "1. Which resin?",
@@ -65,6 +87,11 @@ const COPY = {
     cta: "Request this price",
     quoteIntro: "Resin price from the price calculator",
     series: "More than 10 pieces? I will make you a sharp custom price.",
+    color: "4. Which colour?",
+    noPref: "No preference",
+    noPrefHint: "I help choose",
+    inStock: "in stock",
+    colorLine: (c: string) => `Colour: ${c}`,
   },
 } as const
 
@@ -92,8 +119,51 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
   const [preset, setPreset] = useState<ResinPresetId>("mini")
   const [customVolume, setCustomVolume] = useState(10)
   const [quantity, setQuantity] = useState(1)
+  const [colorId, setColorId] = useState<string>(NO_PREFERENCE)
 
   const option = options.find((o) => o.key === key) ?? options[0]
+  const colors = option?.colors ?? []
+  const color = colors.find((c) => c.id === colorId)
+  const colorLabel = color ? `${color.label} (${color.id})` : t.noPref
+
+  // Resin en kleur voorselecteren via ?resin=<KEY>&kleur=<Anycubic-naam>.
+  // Klikken op links met data-resin-pick (kleurvierkantjes, resinkaarten) worden hier opgevangen:
+  // geen herlaadbeurt, keuze meteen gezet en vloeiend naar de berekening scrollen.
+  const pick = (resinKey: string | null, colorWanted: string | null) => {
+    const target = resinKey ? options.find((o) => o.key === resinKey) : option
+    if (!target) return false
+    setKey(target.key)
+    setColorId(colorWanted && target.colors.some((c) => c.id === colorWanted) ? colorWanted : NO_PREFERENCE)
+    return true
+  }
+  useEffect(() => {
+    const fromUrl = () => {
+      const q = new URLSearchParams(window.location.search)
+      const r = q.get("resin")
+      const k = q.get("kleur")
+      if (r || k) pick(r, k)
+    }
+    fromUrl()
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const a = (e.target as Element | null)?.closest?.("a[data-resin-pick]") as HTMLAnchorElement | null
+      if (!a) return
+      if (!pick(a.dataset.resin ?? null, a.dataset.kleur ?? null)) return
+      e.preventDefault()
+      touch()
+      const url = new URL(a.href)
+      window.history.pushState(null, "", `${url.search}${url.hash}`)
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      wrapRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" })
+    }
+    document.addEventListener("click", onClick)
+    window.addEventListener("popstate", fromUrl)
+    return () => {
+      document.removeEventListener("click", onClick)
+      window.removeEventListener("popstate", fromUrl)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const presetInfo = RESIN_SIZE_PRESETS.find((p) => p.id === preset)
   const volume = preset === "custom" ? Math.max(0.1, customVolume) : presetInfo?.volumeCm3 ?? 3
   const total = option ? resinOrderTotal(volume, quantity, option.rate, setupEur) : 0
@@ -128,12 +198,14 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
   const showBar = wrapInView && !cardInView
 
   const sizeLabel = preset === "custom" ? `${volume} cm³` : `${locale === "en" ? presetInfo?.en : presetInfo?.nl} (${presetInfo?.volumeCm3} cm³)`
-  const quote = [t.quoteIntro, option?.name, sizeLabel, t.pieces(quantity), euro.format(total)].filter(Boolean).join(" | ")
+  const quote = [t.quoteIntro, option?.name, t.colorLine(colorLabel), sizeLabel, t.pieces(quantity), euro.format(total)]
+    .filter(Boolean)
+    .join(" | ")
   const params = new URLSearchParams({ material: option?.name ?? "Resin", quote, quantity: String(quantity), source })
   const contactHref = localizeHref(`/contact?${params.toString()}`, locale)
 
   return (
-    <div ref={wrapRef} className="rounded-[2rem] border border-slate-700/70 bg-slate-950/80 p-5 text-slate-100 shadow-[0_30px_80px_rgba(2,6,23,0.35)] sm:p-8">
+    <div ref={wrapRef} className="scroll-mt-28 rounded-[2rem] border border-slate-700/70 bg-slate-950/80 p-5 text-slate-100 shadow-[0_30px_80px_rgba(2,6,23,0.35)] sm:p-8">
       {/* Mobiel: flex-kolom zodat de resultaatkaart onderaan het scherm kan plakken; desktop: twee kolommen. */}
       <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[1.35fr_0.9fr]">
         <div className="space-y-7">
@@ -147,6 +219,8 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
                   aria-pressed={key === o.key}
                   onClick={() => {
                     setKey(o.key)
+                    // Kleur behouden als die ook bij de nieuwe resin bestaat, anders terug naar geen voorkeur.
+                    if (!o.colors.some((c) => c.id === colorId)) setColorId(NO_PREFERENCE)
                     touch()
                   }}
                   className={tile(key === o.key)}
@@ -255,6 +329,65 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
               </button>
             </div>
           </fieldset>
+
+          {colors.length ? (
+            <fieldset>
+              <legend className="text-sm font-semibold uppercase tracking-[0.15em] text-slate-400">{t.color}</legend>
+              <div className="mt-3 flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  aria-pressed={colorId === NO_PREFERENCE}
+                  onClick={() => {
+                    setColorId(NO_PREFERENCE)
+                    touch()
+                  }}
+                  className={`inline-flex h-11 items-center rounded-xl border px-3.5 text-sm font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                    colorId === NO_PREFERENCE ? "border-emerald-300 bg-emerald-300/10 text-white" : "border-slate-700 text-slate-200 hover:border-slate-500"
+                  }`}
+                >
+                  {t.noPref}
+                </button>
+                {colors.map((c) => {
+                  const active = colorId === c.id
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      aria-pressed={active}
+                      aria-label={`${c.label}${c.inStock ? `, ${t.inStock}` : ""}`}
+                      title={`${c.label} (${c.id})${c.inStock ? `, ${t.inStock}` : ""}`}
+                      onClick={() => {
+                        setColorId(c.id)
+                        touch()
+                      }}
+                      className={`relative h-11 w-11 rounded-xl border transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+                        active ? "border-emerald-300 ring-2 ring-emerald-300 ring-offset-2 ring-offset-slate-950" : "border-slate-600 hover:border-slate-400"
+                      }`}
+                      style={{ background: swatchBackground(c) }}
+                    >
+                      {c.inStock ? (
+                        <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white">
+                          <Check aria-hidden className="h-2.5 w-2.5" />
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-3 text-sm text-slate-300" aria-live="polite">
+                {color ? (
+                  <>
+                    <span className="font-semibold text-white">{color.label}</span>
+                    {color.inStock ? <span className="text-emerald-300"> · {t.inStock}</span> : null}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-white">{t.noPref}</span> · {t.noPrefHint}
+                  </>
+                )}
+              </p>
+            </fieldset>
+          ) : null}
         </div>
 
         {/* Resultaat: bedrag, inbegrepen en offerteknop altijd samen; op mobiel blijft de kaart onderaan in beeld. */}
@@ -267,7 +400,7 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
             <div className="flex items-center justify-between gap-3 sm:hidden">
               <div className="min-w-0">
                 <p className="truncate text-xs text-slate-300">
-                  {option?.name} · {t.pieces(quantity)}
+                  {option?.name} · {color ? color.label : t.noPref} · {t.pieces(quantity)}
                 </p>
                 <p className="text-3xl font-bold tracking-tight text-white tabular-nums">{euro.format(total)}</p>
               </div>
@@ -285,7 +418,7 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
             <div className="hidden sm:block">
             <p className="text-sm font-semibold text-emerald-300">{t.total}</p>
             <p className="mt-1 text-sm text-slate-300">
-              {option?.name} · {sizeLabel} · {t.pieces(quantity)}
+              {option?.name} · {color ? color.label : t.noPref} · {sizeLabel} · {t.pieces(quantity)}
             </p>
             <p className="mt-3 text-5xl font-bold tracking-tight text-white tabular-nums">{euro.format(total)}</p>
             {quantity > 1 ? <p className="mt-1 text-sm text-slate-300">{t.perPiece(euro.format(perPiece))}</p> : null}
@@ -322,7 +455,7 @@ export default function ResinPriceCalculator({ locale, options, setupEur, source
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300/70 bg-slate-950/95 p-3 shadow-[0_18px_40px_rgba(2,6,23,0.5)] backdrop-blur">
           <div className="min-w-0">
             <p className="truncate text-[11px] text-slate-300">
-              {option?.name} · {t.pieces(quantity)}
+              {option?.name} · {color ? color.label : t.noPref} · {t.pieces(quantity)}
             </p>
             <p className="text-2xl font-bold tracking-tight text-white tabular-nums">{euro.format(total)}</p>
           </div>

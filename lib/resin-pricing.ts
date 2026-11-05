@@ -5,7 +5,7 @@
 // droogtoeslag bij FDM, niet mee in de buffer.
 import { PUBLIC_ESTIMATE_BUFFER } from "./pricing"
 import { resinOrderTotal } from "./resin-public"
-import { RESIN_ORDER, resinCopyByLocale, type ResinKey } from "./resin-catalog"
+import { RESIN_COLOR_GROUPS, RESIN_ORDER, resinCopyByLocale, type ResinKey } from "./resin-catalog"
 
 /** Klantprijs per cm³ netto modelvolume (zonder supports), excl. buffer. null = op aanvraag. */
 const RESIN_BASE_EUR_PER_CM3: Record<ResinKey, number | null> = {
@@ -75,7 +75,14 @@ export function resinCalcOptions(locale: "nl" | "en") {
   return RESIN_ORDER.flatMap((key) => {
     const rate = publicResinRate(key)
     if (rate === null) return []
-    return [{ key, name: copy[key].name, tagline: copy[key].tagline, rate, rateIsFrom: RESIN_RATE_IS_FROM[key] }]
+    const colors = (RESIN_COLOR_GROUPS.find((g) => g.resin === key)?.colors ?? []).map((c) => ({
+      id: c.anycubic,
+      label: locale === "en" ? c.en : c.nl,
+      hex: c.hex,
+      translucent: Boolean(c.translucent),
+      inStock: Boolean(c.inHouse),
+    }))
+    return [{ key, name: copy[key].name, tagline: copy[key].tagline, rate, rateIsFrom: RESIN_RATE_IS_FROM[key], colors }]
   })
 }
 
