@@ -12,6 +12,8 @@ type Props = {
   pageUrl: string
   /** Enkel deze resincategorie tonen (detailpagina). */
   only?: ResinKey
+  /** Eigen kop (anders de standaardkop). */
+  title?: string
 }
 
 const COPY = {
@@ -19,10 +21,9 @@ const COPY = {
     title: "Voorbeeldprints per resintype",
     titleOnly: "Voorbeeldprints",
     intro:
-      "Zo ziet elk resintype eruit na het printen, nog zonder verf. Deze voorbeeldfoto's zijn van Anycubic, de fabrikant van mijn printer en resin, en worden gebruikt met hun toestemming. Foto's van mijn eigen prints volgen.",
-    badge: "Voorbeeld Anycubic",
+      "Ongeschilderd, zo van de printer: gezichten, veren, schubben en gravures blijven haarscherp. Per resintype zie je wat je mag verwachten.",
     printedIn: "Geprint in",
-    credit: "Foto: Anycubic, gebruikt met toestemming.",
+    credit: "Voorbeeldfoto's: Anycubic, gebruikt met toestemming.",
     galleryName: "Voorbeeldprints in resin per resintype",
     galleryDesc: "Voorbeeldprints van Anycubic in ABS-like, standard, high detail en specialty resin, ongeschilderd.",
     more: "Meer over",
@@ -31,10 +32,9 @@ const COPY = {
     title: "Example prints per resin type",
     titleOnly: "Example prints",
     intro:
-      "This is how each resin type looks straight off the printer, unpainted. These example photos are by Anycubic, the maker of my printer and resin, and are used with their permission. Photos of my own prints will follow.",
-    badge: "Anycubic example",
+      "Unpainted, straight off the printer: faces, feathers, scales and engravings stay razor sharp. Per resin type you see what to expect.",
     printedIn: "Printed in",
-    credit: "Photo: Anycubic, used with permission.",
+    credit: "Example photos: Anycubic, used with permission.",
     galleryName: "Example resin prints per resin type",
     galleryDesc: "Example prints by Anycubic in ABS-like, standard, high detail and specialty resin, unpainted.",
     more: "More about",
@@ -58,7 +58,7 @@ function photoSchema(photo: ResinPhoto, locale: "nl" | "en") {
   })
 }
 
-export default function ResinGallery({ locale, id, pageUrl, only }: Props) {
+export default function ResinGallery({ locale, id, pageUrl, only, title }: Props) {
   const t = COPY[locale]
   const names = resinCopyByLocale(locale)
   const photos = RESIN_PHOTOS.filter((p) => !only || p.resin === only)
@@ -84,7 +84,7 @@ export default function ResinGallery({ locale, id, pageUrl, only }: Props) {
             : "scroll-mt-28 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl"
         }
       >
-        {only ? `${t.titleOnly}: ${names[only].name}` : t.title}
+        {title ?? (only ? `${t.titleOnly}: ${names[only].name}` : t.title)}
       </h2>
       <p className="mt-3 max-w-3xl text-slate-600">{t.intro}</p>
 
@@ -121,11 +121,6 @@ export default function ResinGallery({ locale, id, pageUrl, only }: Props) {
                         sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
                         className="h-full w-full object-contain p-2 transition duration-500 group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                       />
-                      {photo.credit === "anycubic" ? (
-                        <span className="absolute left-2 top-2 rounded-full bg-slate-900/75 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white backdrop-blur">
-                          {t.badge}
-                        </span>
-                      ) : null}
                     </div>
                     <figcaption className="border-t border-slate-200/70 p-3">
                       <span className="block text-sm font-semibold leading-snug text-slate-900">

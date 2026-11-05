@@ -127,6 +127,8 @@ export default function ContactForm({ defaultMaterial = "" }: ContactFormProps) 
   const materialFromQuery = searchParams.get("material") || ""
   const quoteFromQuery = searchParams.get("quote") || ""
   const quantityFromQuery = searchParams.get("quantity") || ""
+  // Bron van de aanvraag (prijswijzer, resinberekening, resinpagina): enkel voor de meting, veilig opgeschoond.
+  const leadSource = (searchParams.get("source") || "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 40) || "direct"
   const decodedQueryMaterial = useMemo(() => {
     if (!materialFromQuery) return ""
     try {
@@ -244,7 +246,8 @@ export default function ContactForm({ defaultMaterial = "" }: ContactFormProps) 
             const firstName = data.name.trim().split(/\s+/)[0]?.slice(0, 40) || ""
             const normalizedMaterial = materialSlug(resolveMaterialName(data.material))
             const materialKey = MATERIAL_KEY_BY_SLUG[normalizedMaterial]
-            const materialParam = materialKey ? normalizedMaterial : ""
+            const isResin = RESIN_CONTACT_NAMES.some((n) => n.toLowerCase() === data.material.trim().toLowerCase()) || /^resin$/i.test(data.material.trim())
+            const materialParam = materialKey ? normalizedMaterial : isResin ? normalizedMaterial : ""
             const materialName = materialKey ? MATERIALS[materialKey].name : ""
 
             try {
@@ -273,12 +276,13 @@ export default function ContactForm({ defaultMaterial = "" }: ContactFormProps) 
                 form_id: "contact_form",
                 lead_type: "quote_request",
                 material: materialParam || "unspecified",
+                lead_source: leadSource,
                 content_language: locale,
               },
             })
             const redirectPath = locale === "en" ? "/en/contact/bedankt" : "/contact/bedankt"
             const redirectParams = new URLSearchParams()
-            if (materialParam) {
+            if (materialKey) {
               redirectParams.set("material", materialParam)
             }
             const redirectHref = redirectParams.toString()

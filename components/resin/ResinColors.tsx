@@ -2,7 +2,7 @@
 // Kleuren en hex-codes: RESIN_COLOR_GROUPS (lib/resin-catalog.ts), bron Anycubic EU-winkel.
 import Link from "next/link"
 import { localizeHref } from "@/lib/i18n/paths"
-import { RESIN_COLOR_GROUPS, type ResinColor, type ResinKey, resinCopyByLocale } from "@/lib/resin-catalog"
+import { RESIN_COLOR_GROUPS, RESIN_ORDER, type ResinColor, type ResinKey, resinCopyByLocale } from "@/lib/resin-catalog"
 import { RESIN_RATE_IS_FROM, formatEur, publicResinRate } from "@/lib/resin-pricing"
 
 type Props = {
@@ -29,16 +29,16 @@ const COPY = {
     title: "Welke kleuren zijn mogelijk?",
     titleOnly: "Kleuren",
     intro: (n: number) =>
-      `Elke resinprint is uit één kleur. Per resintype zie je hieronder welke kleuren de fabrikant maakt: samen ${n} kleuren. Grijs ABS-like heb ik in huis, de rest bestel ik voor jouw project.`,
+      `Elke resinprint is uit één kleur. Per resintype zie je hieronder welke kleuren de fabrikant maakt: samen ${n} kleuren. Grijs en zwart ABS-like liggen op voorraad; alle andere kleuren zijn leverbaar en bestel ik voor jouw project.`,
     introOnly: (n: number, name: string) =>
-      `Elke resinprint is uit één kleur. ${name} bestaat in ${n} kleuren. Grijs heb ik in huis, de rest bestel ik voor jouw project.`,
-    inHouse: "In huis",
+      `Elke resinprint is uit één kleur. ${name} bestaat in ${n} kleuren. Grijs en zwart liggen op voorraad; alle andere kleuren zijn leverbaar.`,
+    inHouse: "Op voorraad",
     transl: "doorschijnend",
     perCm3: "/ cm³",
     from: "vanaf",
     basedOn: "Kleuren van",
-    legendInHouse: "In huis: meteen printbaar.",
-    legendOrder: "Andere kleuren: op bestelling, reken op een paar dagen extra levertijd.",
+    legendInHouse: "Op voorraad: meteen printbaar.",
+    legendOrder: "Andere kleuren: leverbaar, ik bestel ze voor jouw project.",
     legendTransl: "Dambord = doorschijnend of transparant.",
     legendScreen: "Kleuren op een scherm wijken altijd wat af van de echte resin.",
     monoTitle: "Geen meerkleurige prints in resin",
@@ -56,16 +56,16 @@ const COPY = {
     title: "Which colours are possible?",
     titleOnly: "Colours",
     intro: (n: number) =>
-      `Every resin print is a single colour. Below you see, per resin type, which colours the manufacturer makes: ${n} colours in total. I have grey ABS-like in stock; the rest is ordered for your project.`,
+      `Every resin print is a single colour. Below you see, per resin type, which colours the manufacturer makes: ${n} colours in total. Grey and black ABS-like are in stock; all other colours are available and ordered for your project.`,
     introOnly: (n: number, name: string) =>
-      `Every resin print is a single colour. ${name} comes in ${n} colours. I have grey in stock; the rest is ordered for your project.`,
+      `Every resin print is a single colour. ${name} comes in ${n} colours. Grey and black are in stock; all other colours are available.`,
     inHouse: "In stock",
     transl: "translucent",
     perCm3: "/ cm³",
     from: "from",
     basedOn: "Colours of",
     legendInHouse: "In stock: ready to print.",
-    legendOrder: "Other colours: to order, allow a few extra days.",
+    legendOrder: "Other colours: available, ordered for your project.",
     legendTransl: "Checkerboard = translucent or clear.",
     legendScreen: "Colours on a screen always differ a little from the real resin.",
     monoTitle: "No multicolour prints in resin",
@@ -84,7 +84,9 @@ const COPY = {
 export default function ResinColors({ locale, id, only }: Props) {
   const t = COPY[locale]
   const names = resinCopyByLocale(locale)
-  const groups = only ? RESIN_COLOR_GROUPS.filter((g) => g.resin === only) : RESIN_COLOR_GROUPS
+  const groups = only
+    ? RESIN_COLOR_GROUPS.filter((g) => g.resin === only)
+    : [...RESIN_COLOR_GROUPS].sort((a, b) => RESIN_ORDER.indexOf(a.resin) - RESIN_ORDER.indexOf(b.resin))
   const count = new Set(groups.flatMap((g) => g.colors.map((c) => c.anycubic + c.hex))).size
   const H = only ? "h2" : "h2"
 

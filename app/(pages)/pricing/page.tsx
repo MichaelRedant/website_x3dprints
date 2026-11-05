@@ -9,6 +9,7 @@ import LeadTimeStatus from "@/components/LeadTimeStatus"
 import ContentTableOfContents from "@/components/ContentTableOfContents"
 import ReadMoreLinks from "@/components/ReadMoreLinks"
 import ResinOverviewSection from "@/components/resin/ResinOverviewSection"
+import { resinFromPrice } from "@/lib/resin-pricing"
 import { buildPublicRates } from "@/lib/pricing"
 import { DEFAULT_DESIGN_RATE_EUR_PER_HOUR, GRAMS_PER_TIER, SHIPPING_RATES_EUR, type Tier } from "@/lib/pricing-public"
 import { GUIDE_TABLE_MATERIALS, guideMaterialLabel, guideMaterialPage, guideUnitPrice } from "@/lib/price-guide"
@@ -27,7 +28,7 @@ import { SCAN_PRICES, formatScanPrice } from "@/lib/scanning-prices"
 export const metadata: Metadata = {
   title: "3D print en 3D scan prijzen in Belgie | X3DPrints",
   description:
-    "Heldere 3D print en 3D scan prijzen in Belgie: printen vanaf EUR 5 en 3D scanning vanaf EUR 45. Richtprijzen, prijswijzer en offerte.",
+    "Heldere 3D print prijzen in Belgie: filament vanaf EUR 5, resin per cm³ en 3D scanning vanaf EUR 45. Bereken je prijs meteen en vraag je offerte aan.",
   alternates: {
     canonical: "https://www.x3dprints.be/pricing/",
     languages: {
@@ -67,16 +68,35 @@ const COPY = {
     hero: {
       title: "Prijzen 3D printen en 3D scannen",
       intro:
-        "Beantwoord vier korte vragen en je ziet meteen wat je stuk ongeveer kost, met mijn materiaaladvies erbij. Daarna bekijk ik je aanvraag zelf en krijg je een offerte met één eindprijs.",
-      facts: (small: string) => [
+        "Kies hoe je wil laten printen en je ziet meteen wat je stuk kost: met filament voor onderdelen en grotere stukken, of in resin voor haarscherpe miniaturen en figuren. Daarna bekijk ik je aanvraag zelf en krijg je een offerte met één eindprijs.",
+      facts: (small: string, resinFrom: string) => [
         { k: "Klein onderdeel", v: `± EUR ${small}` },
+        { k: "Resin miniatuur", v: `vanaf EUR ${resinFrom}` },
         { k: "3D scan", v: "vanaf EUR 45" },
-        { k: "Ontwerp", v: `EUR ${DEFAULT_DESIGN_RATE_EUR_PER_HOUR} per uur` },
         { k: "Afhalen", v: "gratis, 24 op 7" },
+      ],
+      chooseLabel: "Wat wil je laten printen?",
+      choices: (small: string, resinFrom: string) => [
+        {
+          href: "#pricing-estimator",
+          id: "fdm",
+          title: "Filament (FDM)",
+          body: "Onderdelen, prototypes, behuizingen en grotere stukken. Sterk, ook voor buiten.",
+          price: `vanaf ± EUR ${small}`,
+          cta: "Bereken je filamentprijs",
+        },
+        {
+          href: "#resin",
+          id: "resin",
+          title: "Resin",
+          body: "Miniaturen, figuren, coins en fijne prototypes. Haarscherp detail tot 0,05 mm.",
+          price: `vanaf EUR ${resinFrom}`,
+          cta: "Bereken je resinprijs",
+        },
       ],
       primary: "Bereken je prijs",
       secondary: "Meteen een offerte vragen",
-      updated: "Laatst bijgewerkt: 4 oktober 2026",
+      updated: "Laatst bijgewerkt: 5 november 2026",
       toc: "Op deze pagina",
     },
     guide: {
@@ -207,8 +227,8 @@ const COPY = {
     toc: [
       { id: "pricing-estimator", label: "Bereken je richtprijs" },
       { id: "pricing-overview", label: "Wat kost 3D printen?" },
-      { id: "pricing-modifiers", label: "Wat bepaalt de prijs?" },
       { id: "resin", label: "Wat kost resin 3D printen?" },
+      { id: "pricing-modifiers", label: "Wat bepaalt de prijs?" },
       { id: "pricing-scanning", label: "Wat kost 3D scannen?" },
       { id: "pricing-shipping", label: "Ontwerp, verzending en afhalen" },
       { id: "pricing-approach", label: "Hoe ik tot je offerte kom" },
@@ -228,16 +248,35 @@ const COPY = {
     hero: {
       title: "3D printing and 3D scanning pricing",
       intro:
-        "Answer four short questions and you instantly see what your part roughly costs, with my material advice included. I then review your request myself and you get a quote with one final price.",
-      facts: (small: string) => [
+        "Choose how you want it printed and you instantly see what your part costs: in filament for parts and larger pieces, or in resin for razor-sharp miniatures and figures. I then review your request myself and you get a quote with one final price.",
+      facts: (small: string, resinFrom: string) => [
         { k: "Small part", v: `± EUR ${small}` },
+        { k: "Resin miniature", v: `from EUR ${resinFrom}` },
         { k: "3D scan", v: "from EUR 45" },
-        { k: "Design", v: `EUR ${DEFAULT_DESIGN_RATE_EUR_PER_HOUR} per hour` },
         { k: "Pickup", v: "free, 24/7" },
+      ],
+      chooseLabel: "What do you want printed?",
+      choices: (small: string, resinFrom: string) => [
+        {
+          href: "#pricing-estimator",
+          id: "fdm",
+          title: "Filament (FDM)",
+          body: "Parts, prototypes, housings and larger pieces. Strong, outdoors too.",
+          price: `from ± EUR ${small}`,
+          cta: "Calculate your filament price",
+        },
+        {
+          href: "#resin",
+          id: "resin",
+          title: "Resin",
+          body: "Miniatures, figures, coins and fine prototypes. Razor-sharp detail down to 0.05 mm.",
+          price: `from EUR ${resinFrom}`,
+          cta: "Calculate your resin price",
+        },
       ],
       primary: "Work out your price",
       secondary: "Request a quote right away",
-      updated: "Last updated: October 4, 2026",
+      updated: "Last updated: November 5, 2026",
       toc: "On this page",
     },
     guide: {
@@ -368,8 +407,8 @@ const COPY = {
     toc: [
       { id: "pricing-estimator", label: "Work out your guide price" },
       { id: "pricing-overview", label: "What does 3D printing cost?" },
-      { id: "pricing-modifiers", label: "What determines the price?" },
       { id: "resin", label: "What does resin 3D printing cost?" },
+      { id: "pricing-modifiers", label: "What determines the price?" },
       { id: "pricing-scanning", label: "What does 3D scanning cost?" },
       { id: "pricing-shipping", label: "Design, shipping and pickup" },
       { id: "pricing-approach", label: "How I get to your quote" },
@@ -409,6 +448,7 @@ export default function Page(props: unknown) {
     prices: GUIDE_TABLE_MATERIALS.map((material) => ({ material, price: guideUnitPrice(material, tier, rates) })),
   }))
   const [small, medium, large] = TIERS.map((tier) => fmt(guideUnitPrice("PLA_MATTE", tier, rates)))
+  const resinFrom = fmt(resinFromPrice())
   const faqItems = copy.faq.items(small, medium, large)
 
   const shippingRows = [
@@ -499,7 +539,7 @@ export default function Page(props: unknown) {
             <p className="mt-4 max-w-[60ch] text-lg leading-8 text-slate-600">{copy.hero.intro}</p>
 
             <dl className="mt-8 grid max-w-3xl grid-cols-2 gap-x-6 gap-y-5 border-y border-slate-200/80 py-5 sm:grid-cols-4">
-              {copy.hero.facts(small).map((fact) => (
+              {copy.hero.facts(small, resinFrom).map((fact) => (
                 <div key={fact.k}>
                   <dt className="text-sm text-slate-500">{fact.k}</dt>
                   <dd className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{fact.v}</dd>
@@ -507,10 +547,30 @@ export default function Page(props: unknown) {
               ))}
             </dl>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-              <ShimmerButton href="#pricing-estimator" event={{ action: "cta_click", category: "pricing_hero", label: "guide" }}>
-                {copy.hero.primary}
-              </ShimmerButton>
+            {/* Keuze filament of resin: elk naar zijn eigen prijsberekening */}
+            <p className="mt-8 text-sm font-semibold uppercase tracking-[0.15em] text-slate-500">{copy.hero.chooseLabel}</p>
+            <ul className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2">
+              {copy.hero.choices(small, resinFrom).map((choice) => (
+                <li key={choice.id}>
+                  <a
+                    href={choice.href}
+                    data-choice={choice.id}
+                    className="group flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white/85 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                  >
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-lg font-bold text-slate-900">{choice.title}</span>
+                      <span className="text-sm font-semibold tabular-nums text-emerald-700">{choice.price}</span>
+                    </span>
+                    <span className="mt-2 text-sm leading-6 text-slate-600">{choice.body}</span>
+                    <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 group-hover:text-indigo-700">
+                      {choice.cta} <span aria-hidden>-&gt;</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
               <Link
                 href={localize("/contact")}
                 className="text-sm font-semibold text-indigo-600 underline-offset-4 transition hover:text-indigo-500 hover:underline"
@@ -611,6 +671,9 @@ export default function Page(props: unknown) {
         </div>
       </section>
 
+      {/* RESIN: prijsberekening en tabellen, direct na de filamentprijzen */}
+      <ResinOverviewSection locale={locale} variant="pricing" />
+
       {/* PRIJSFACTOREN */}
       <section id="pricing-modifiers" className="scroll-mt-24 px-6 pb-20 sm:px-8 lg:px-12">
         <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -648,9 +711,6 @@ export default function Page(props: unknown) {
           </Reveal>
         </div>
       </section>
-
-      {/* RESIN */}
-      <ResinOverviewSection locale={locale} variant="pricing" />
 
       {/* 3D SCANNEN */}
       <section id="pricing-scanning" className="scroll-mt-24 border-t border-slate-200/70 px-6 py-20 sm:px-8 lg:px-12">

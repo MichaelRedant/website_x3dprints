@@ -77,6 +77,7 @@ const COPY = {
       includesModel: (amount: string) => `Inclusief 1 uur ontwerp (${amount})`,
       includesScan: (label: string, amount: string) => `Inclusief 3D-scan: ${label} (${amount})`,
       cta: "Vraag deze prijs aan",
+      included: "Inbegrepen: materiaal, printen, supports verwijderen en controle. Afhalen in Herzele is gratis.",
       ctaScan: "Vraag deze scan aan",
       materialLink: (label: string) => `Meer over ${label}`,
       note: "Richtprijs zonder verzending. Btw niet toegepast (kleineondernemersregeling).",
@@ -139,6 +140,7 @@ const COPY = {
       includesModel: (amount: string) => `Includes 1 hour of design (${amount})`,
       includesScan: (label: string, amount: string) => `Includes 3D scan: ${label} (${amount})`,
       cta: "Request this price",
+      included: "Included: material, printing, support removal and a check. Pickup in Herzele is free.",
       ctaScan: "Request this scan",
       materialLink: (label: string) => `More about ${label}`,
       note: "Guide price excluding shipping. No VAT charged (Belgian small business scheme).",
@@ -246,7 +248,7 @@ export default function PriceGuide({ locale, rates }: { locale: Locale; rates: P
 
   const buildQuoteHref = (materialLabel: string, lines: string[]) => {
     const quote = [t.result.quoteIntro, ...lines].join(" | ")
-    const params = new URLSearchParams({ material: materialLabel, quote, quantity: String(quantity) })
+    const params = new URLSearchParams({ material: materialLabel, quote, quantity: String(quantity), source: "price_guide" })
     return localizeHref(`/contact?${params.toString()}`, locale)
   }
 
@@ -480,6 +482,8 @@ export default function PriceGuide({ locale, rates }: { locale: Locale; rates: P
                           key={option.level}
                           className={cn(
                             "relative flex flex-col rounded-3xl border p-6",
+                            // Op mobiel staat mijn advies bovenaan, op desktop in het midden.
+                            advice && "order-first lg:order-none",
                             advice
                               ? "border-emerald-300/70 bg-[linear-gradient(160deg,rgba(16,185,129,0.16),rgba(15,23,42,0.85)_55%)] shadow-[0_24px_60px_rgba(16,185,129,0.16)] lg:-my-2 lg:py-8"
                               : "border-slate-700/80 bg-slate-900/60",
@@ -500,6 +504,24 @@ export default function PriceGuide({ locale, rates }: { locale: Locale; rates: P
                           {quantity > 1 ? (
                             <p className="mt-1 text-sm text-slate-300">{t.result.perPiece(euro.format(option.perPiece), quantity)}</p>
                           ) : null}
+                          {/* Mobiel: bedrag, inbegrepen en offerteknop samen in beeld. */}
+                          <div className="lg:hidden">
+                            <p className="mt-3 text-xs leading-5 text-slate-300">{t.result.included}</p>
+                            <a
+                              href={buildQuoteHref(option.materialLabel, lines)}
+                              onClick={() => track(`${option.level}:${option.materialLabel}`, "price_guide_quote_click")}
+                              className={cn(
+                                "mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold transition",
+                                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300",
+                                advice
+                                  ? "bg-emerald-300 text-slate-950 hover:bg-emerald-200"
+                                  : "border border-slate-600 text-slate-100 hover:border-slate-400 hover:bg-slate-800",
+                              )}
+                            >
+                              {t.result.cta}
+                              <ArrowRight aria-hidden className="h-4 w-4" />
+                            </a>
+                          </div>
                           <p className="mt-4 text-sm leading-6 text-slate-300">{option.why}</p>
                           {result.modelingCost > 0 || result.scanCost > 0 ? (
                             <ul className="mt-4 space-y-1 text-xs text-slate-400">
@@ -518,7 +540,8 @@ export default function PriceGuide({ locale, rates }: { locale: Locale; rates: P
                           >
                             {t.result.materialLink(option.materialLabel)}
                           </a>
-                          <div className="mt-auto pt-6">
+                          <div className="mt-auto hidden pt-6 lg:block">
+                          <p className="mb-3 text-xs leading-5 text-slate-400">{t.result.included}</p>
                           <a
                             href={buildQuoteHref(option.materialLabel, lines)}
                             onClick={() => track(`${option.level}:${option.materialLabel}`, "price_guide_quote_click")}

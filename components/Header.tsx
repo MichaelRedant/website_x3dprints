@@ -78,7 +78,6 @@ const SERVICES_GROUP = {
   label: { nl: "Diensten", en: "Services" },
   items: [
     { href: "/services", label: { nl: "Onze services", en: "Our services" } },
-    { href: "/resin-3d-printen", label: { nl: "Resin printen", en: "Resin printing" } },
     { href: "/3d-modelleren", label: { nl: "3D modelleren", en: "3D modelling" } },
     { href: "/3d-scannen", label: { nl: "3D scannen", en: "3D scanning" } },
     { href: "/segments", label: { nl: "Segmenten", en: "Segments" } },
@@ -94,6 +93,7 @@ const APPLICATIONS_GROUP = {
     { href: "/cases", label: { nl: "Cases", en: "Cases" } },
     { href: "/organizers", label: { nl: "Organizers", en: "Organizers" } },
     { href: "/3d-printen", label: { nl: "3D printen", en: "3D printing" } },
+    { href: "/resin-3d-printen", label: { nl: "Resin printen", en: "Resin printing" } },
     { href: "/about", label: { nl: "Over ons", en: "About" } },
   ],
 }

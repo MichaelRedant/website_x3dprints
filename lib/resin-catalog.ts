@@ -5,7 +5,8 @@ import type { Locale } from "./i18n/locales"
 
 export type ResinKey = "STANDARD" | "HIGH_DETAIL" | "ABS_LIKE" | "SPECIALTY" | "FLEXIBLE"
 
-export type ResinAvailability = "in-house" | "on-request"
+/** "available" = leverbaar (alle resins uit het Anycubic-gamma, Michaël 2026-11-05); "on-request" = nog geen product gekozen. */
+export type ResinAvailability = "available" | "on-request"
 
 export type ResinCopy = {
   name: string
@@ -20,37 +21,37 @@ export type ResinInfo = {
   /** Eigen detailpagina onder /materials/<slug>/, enkel voor resins die echt geprint en gefotografeerd zijn. */
   detailSlug?: string
   availability: ResinAvailability
-  /** Kleuren die nu in huis zijn. */
+  /** Kleuren die nu op voorraad liggen. */
   colorsInHouse: string[]
   /** Visuele staalkleur (CSS). */
   swatch: string
 }
 
-export const RESIN_ORDER: ResinKey[] = ["ABS_LIKE", "STANDARD", "HIGH_DETAIL", "SPECIALTY", "FLEXIBLE"]
+export const RESIN_ORDER: ResinKey[] = ["STANDARD", "ABS_LIKE", "HIGH_DETAIL", "SPECIALTY", "FLEXIBLE"]
 
 export const RESINS: Record<ResinKey, ResinInfo> = {
   ABS_LIKE: {
     key: "ABS_LIKE",
     detailSlug: "abs-like-resin",
-    availability: "in-house",
-    colorsInHouse: ["Grijs"],
+    availability: "available",
+    colorsInHouse: ["Grijs", "Zwart"],
     swatch: "linear-gradient(135deg,#9aa3ad 0%,#6b7480 55%,#b9c0c8 100%)",
   },
   STANDARD: {
     key: "STANDARD",
-    availability: "on-request",
+    availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#d6d9de 0%,#a9afb7 60%,#e6e8eb 100%)",
   },
   HIGH_DETAIL: {
     key: "HIGH_DETAIL",
-    availability: "on-request",
+    availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#c7ccd3 0%,#8c949e 50%,#dfe3e7 100%)",
   },
   SPECIALTY: {
     key: "SPECIALTY",
-    availability: "on-request",
+    availability: "available",
     colorsInHouse: [],
     swatch: "linear-gradient(135deg,#cfe8ff 0%,#9cc7ef 45%,#eef6ff 100%)",
   },
@@ -65,7 +66,7 @@ export const RESINS: Record<ResinKey, ResinInfo> = {
 const RESIN_COPY_NL: Record<ResinKey, ResinCopy> = {
   ABS_LIKE: {
     name: "ABS-like resin",
-    tagline: "Taaier bij fijne details, de standaard voor miniaturen en figuren.",
+    tagline: "Taaier bij fijne details: sterk voor miniaturen met dunne delen.",
     bestFor: ["Tabletopminiaturen met dunne wapens en randen", "Figuren en bustes", "Prototypes die een tik moeten kunnen hebben"],
     notFor: "Niet voor stukken in de zon, buiten of in de buurt van warmte.",
   },
@@ -98,7 +99,7 @@ const RESIN_COPY_NL: Record<ResinKey, ResinCopy> = {
 const RESIN_COPY_EN: Record<ResinKey, ResinCopy> = {
   ABS_LIKE: {
     name: "ABS-like resin",
-    tagline: "Tougher on fine details, the default for miniatures and figures.",
+    tagline: "Tougher on fine details: strong for miniatures with thin parts.",
     bestFor: ["Tabletop miniatures with thin weapons and edges", "Figures and busts", "Prototypes that need to survive a knock"],
     notFor: "Not for parts in the sun, outdoors or near heat.",
   },
@@ -164,7 +165,7 @@ export const RESIN_SOURCES = [
  * Resinkleuren per type. Eén kleur per print: een resinprinter print uit één vat, dus geen meerkleurige prints in één stuk.
  * Bron: Anycubic EU-winkel (eu.anycubic3d.com), kleurnamen en hex-codes zoals Anycubic ze opgeeft,
  * opgehaald op 2026-11-05; alle hieronder vermelde varianten waren toen leverbaar (1 kg).
- * In huis: enkel wat Michaël heeft liggen (ABS-like grijs). Aanvullen of wijzigen = enkel deze lijst.
+ * Op voorraad: ABS-like grijs en zwart (Michaël, 2026-11-05); alle andere kleuren en resins zijn leverbaar. Aanvullen of wijzigen = enkel deze lijst.
  */
 export type ResinColor = {
   /** Naam zoals Anycubic hem gebruikt (handig om te herkennen en te bestellen). */
@@ -194,8 +195,8 @@ export const RESIN_COLOR_GROUPS: ResinColorGroup[] = [
     sourceUrl: "https://eu.anycubic3d.com/products/abs-like-resin-pro-2",
     colors: [
       { anycubic: "Gray", nl: "Grijs", en: "Grey", hex: "#7E93A7", inHouse: true },
+      { anycubic: "Black", nl: "Zwart", en: "Black", hex: "#212721", inHouse: true },
       { anycubic: "HD Gray", nl: "HD-grijs", en: "HD grey", hex: "#768692" },
-      { anycubic: "Black", nl: "Zwart", en: "Black", hex: "#212721" },
       { anycubic: "White", nl: "Wit", en: "White", hex: "#EFF0F1" },
       { anycubic: "Beige", nl: "Beige", en: "Beige", hex: "#FCC89B" },
       { anycubic: "Purple", nl: "Paars", en: "Purple", hex: "#825DC7" },

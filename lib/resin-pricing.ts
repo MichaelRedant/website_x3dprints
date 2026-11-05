@@ -4,7 +4,8 @@
 // op het volumegebonden deel. De setup per opdracht is een vast bedrag en gaat, net als de
 // droogtoeslag bij FDM, niet mee in de buffer.
 import { PUBLIC_ESTIMATE_BUFFER } from "./pricing"
-import type { ResinKey } from "./resin-catalog"
+import { resinOrderTotal } from "./resin-public"
+import { RESIN_ORDER, resinCopyByLocale, type ResinKey } from "./resin-catalog"
 
 /** Klantprijs per cm³ netto modelvolume (zonder supports), excl. buffer. null = op aanvraag. */
 const RESIN_BASE_EUR_PER_CM3: Record<ResinKey, number | null> = {
@@ -41,7 +42,7 @@ export const RESIN_RATE_IS_FROM: Record<ResinKey, boolean> = {
 export function resinJobEstimate(key: ResinKey, volumeCm3: number): number | null {
   const rate = publicResinRate(key)
   if (rate === null) return null
-  return Math.ceil(Math.round((volumeCm3 * rate + RESIN_SETUP_EUR) * 100) / 100)
+  return resinOrderTotal(volumeCm3, 1, rate, RESIN_SETUP_EUR)
 }
 
 export type ResinExample = {
@@ -68,7 +69,17 @@ export function formatEur(value: number, locale: "nl" | "en", decimals = 2): str
   }).format(value)
 }
 
-/** Publieke richtprijs "resin vanaf": 1 kleine miniatuur (3 cm³) in ABS-like, de resin die in huis is. */
+/** Opties voor de prijsberekening in de browser: enkel publieke tarieven. */
+export function resinCalcOptions(locale: "nl" | "en") {
+  const copy = resinCopyByLocale(locale)
+  return RESIN_ORDER.flatMap((key) => {
+    const rate = publicResinRate(key)
+    if (rate === null) return []
+    return [{ key, name: copy[key].name, tagline: copy[key].tagline, rate, rateIsFrom: RESIN_RATE_IS_FROM[key] }]
+  })
+}
+
+/** Publieke prijs "resin vanaf": 1 kleine miniatuur (3 cm³) in standard resin. */
 export function resinFromPrice(): number {
-  return resinJobEstimate("ABS_LIKE", 3) ?? 0
+  return resinJobEstimate("STANDARD", 3) ?? 0
 }

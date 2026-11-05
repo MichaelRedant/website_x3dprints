@@ -39,13 +39,13 @@ function longDate(iso: string, locale: Locale) {
 const COPY = {
   nl: {
     metaTitle: "ABS-like resin 3D printen: taai en fijn detail | X3DPrints",
-    metaDescription: `ABS-like resin 3D printen in Herzele: taaier bij dunne details, ideaal voor miniaturen en figuren. ${eur(RATE, "nl")} per cm³ plus setup. In huis in grijs.`,
+    metaDescription: `ABS-like resin 3D printen in Herzele: taaier bij dunne details, ideaal voor miniaturen en figuren. ${eur(RATE, "nl")} per cm³ plus setup. Grijs en zwart op voorraad.`,
     eyebrow: "Resin materiaal",
     h1: "ABS-like resin: fijn detail dat een stootje verdraagt.",
     lead: `ABS-like resin is een fotopolymeer dat na uitharden taaier is dan standard resin. Dunne zwaarden, randen en antennes breken minder snel. Bij X3DPrints is het de standaard voor miniaturen en figuren: ${eur(RATE, "nl")} per cm³ plus ${eur(RESIN_SETUP_EUR, "nl")} setup.`,
     facts: [
       { k: `${eur(RATE, "nl")}`, v: "per cm³" },
-      { k: "Grijs", v: "kleur in huis" },
+      { k: "Grijs + zwart", v: "op voorraad" },
       { k: "0,05 mm", v: "laagdikte" },
       { k: `${BX} × ${BY} × ${BZ}`, v: "max. mm" },
     ],
@@ -82,8 +82,8 @@ const COPY = {
       "Primer aanbrengen kan als extra (vanaf € 10). Schuren tot een volledig glad oppervlak en schilderen zitten niet in de prijs.",
       "Elke resinprint is uit één kleur: meerdere kleuren in één print kan niet. Wel kan ik delen apart printen in verschillende kleuren, of kies je voor een meerkleurige filamentprint.",
     ],
-    priceIntro: `Netto modelvolume × ${eur(RATE, "nl")} plus ${eur(RESIN_SETUP_EUR, "nl")} setup per opdracht. Richtprijzen, naar boven afgerond:`,
-    priceNote: "Btw niet toegepast (kleineondernemersregeling). Je offerte valt meestal iets lager uit.",
+    priceIntro: `Netto modelvolume × ${eur(RATE, "nl")} plus ${eur(RESIN_SETUP_EUR, "nl")} setup per opdracht. Meerdere stukken in één opdracht delen de setup:`,
+    priceNote: "Zonder verzending, afhalen in Herzele is gratis. Btw niet toegepast (kleineondernemersregeling).",
     priceHead: ["Voorbeeld", "Volume", "Richtprijs"],
     priceCaption: "Richtprijzen voor ABS-like resin",
     faq: [
@@ -91,7 +91,7 @@ const COPY = {
       { q: "Waarom ABS-like voor miniaturen?", a: "Miniaturen hebben dunne delen zoals wapens, staven en vleugels. ABS-like resin breekt daar minder snel dan standard resin, terwijl het detail even scherp blijft. De meerprijs per miniatuur is klein." },
       { q: "Kan ik een print in ABS-like resin schilderen?", a: "Ja. Grijs is een goede basis. Ontvet de print en gebruik een primer voor acrylverf; primer aanbrengen kan ik ook voor je doen als extra." },
       { q: "Wat kost een miniatuur in ABS-like resin?", a: `Een kleine miniatuur van ongeveer 3 cm³ kost ongeveer ${eur(resinJobEstimate(KEY, 3) ?? 0, "nl", 0)}, zeven miniaturen in één opdracht ongeveer ${eur(resinJobEstimate(KEY, 37) ?? 0, "nl", 0)}. De setup van ${eur(RESIN_SETUP_EUR, "nl")} betaal je één keer per opdracht.` },
-      { q: "Welke kleuren zijn mogelijk?", a: "In huis is grijs. Op bestelling zijn ook HD-grijs, zwart, wit, beige, paars, transparant en doorschijnend blauw, groen of geel mogelijk, met een paar dagen extra levertijd. Eén kleur per print: meerdere kleuren in één print kan niet." },
+      { q: "Welke kleuren zijn mogelijk?", a: "Grijs en zwart liggen op voorraad. Ook HD-grijs, wit, beige, paars, transparant en doorschijnend blauw, groen of geel zijn leverbaar; die bestel ik voor jouw project. Eén kleur per print: meerdere kleuren in één print kan niet." },
     ],
     pillar: "Alles over resin 3D printen",
     materialsLink: "Alle materialen",
@@ -100,13 +100,13 @@ const COPY = {
   },
   en: {
     metaTitle: "ABS-like resin 3D printing: tough fine detail | X3DPrints",
-    metaDescription: `ABS-like resin 3D printing in Herzele, Belgium: tougher on thin details, ideal for miniatures and figures. ${eur(RATE, "en")} per cm³ plus setup. Grey in stock.`,
+    metaDescription: `ABS-like resin 3D printing in Herzele, Belgium: tougher on thin details, ideal for miniatures and figures. ${eur(RATE, "en")} per cm³ plus setup. Grey and black in stock.`,
     eyebrow: "Resin material",
     h1: "ABS-like resin: fine detail that can take a knock.",
     lead: `ABS-like resin is a photopolymer that is tougher than standard resin once cured. Thin swords, edges and antennas break less easily. At X3DPrints it is the default for miniatures and figures: ${eur(RATE, "en")} per cm³ plus ${eur(RESIN_SETUP_EUR, "en")} setup.`,
     facts: [
       { k: `${eur(RATE, "en")}`, v: "per cm³" },
-      { k: "Grey", v: "colour in stock" },
+      { k: "Grey + black", v: "in stock" },
       { k: "0.05 mm", v: "layer height" },
       { k: `${BX} × ${BY} × ${BZ}`, v: "max. mm" },
     ],
@@ -143,8 +143,8 @@ const COPY = {
       "Primer can be added as an extra (from € 10). Sanding to a fully smooth surface and painting are not included.",
       "Every resin print is a single colour: several colours in one print is not possible. I can print parts separately in different colours, or you choose a multicolour filament print.",
     ],
-    priceIntro: `Net model volume × ${eur(RATE, "en")} plus ${eur(RESIN_SETUP_EUR, "en")} setup per order. Estimates, rounded up:`,
-    priceNote: "VAT not applied (Belgian small business scheme). Your quote is usually a little lower.",
+    priceIntro: `Net model volume × ${eur(RATE, "en")} plus ${eur(RESIN_SETUP_EUR, "en")} setup per order. Several pieces in one order share the setup:`,
+    priceNote: "Excluding shipping, pickup in Herzele is free. VAT not applied (Belgian small business scheme).",
     priceHead: ["Example", "Volume", "Estimate"],
     priceCaption: "Estimated prices for ABS-like resin",
     faq: [
@@ -152,7 +152,7 @@ const COPY = {
       { q: "Why ABS-like for miniatures?", a: "Miniatures have thin parts such as weapons, staffs and wings. ABS-like resin breaks less easily there than standard resin, while the detail stays just as sharp. The extra cost per miniature is small." },
       { q: "Can I paint a print in ABS-like resin?", a: "Yes. Grey is a good base. Degrease the print and use a primer for acrylic paint; I can also apply primer for you as an extra." },
       { q: "What does a miniature in ABS-like resin cost?", a: `A small miniature of about 3 cm³ costs about ${eur(resinJobEstimate(KEY, 3) ?? 0, "en", 0)}, seven miniatures in one order about ${eur(resinJobEstimate(KEY, 37) ?? 0, "en", 0)}. You pay the ${eur(RESIN_SETUP_EUR, "en")} setup once per order.` },
-      { q: "Which colours are possible?", a: "Grey is in stock. HD grey, black, white, beige, purple, clear and translucent blue, green or yellow can be ordered, with a few extra days of lead time. One colour per print: several colours in one print is not possible." },
+      { q: "Which colours are possible?", a: "Grey and black are in stock. HD grey, white, beige, purple, clear and translucent blue, green or yellow are available too; I order them for your project. One colour per print: several colours in one print is not possible." },
     ],
     pillar: "All about resin 3D printing",
     materialsLink: "All materials",
@@ -188,7 +188,7 @@ export default function ResinMaterialPage({ locale }: { locale: Locale }) {
   const href = (p: string) => localizeHref(p, locale)
   const url = pageUrl(locale)
   const inLanguage = locale === "en" ? "en-BE" : "nl-BE"
-  const contactHref = `${href("/contact")}?material=${encodeURIComponent(c.name)}`
+  const contactHref = `${href("/contact")}?material=${encodeURIComponent(c.name)}&source=resin_abs_page`
   const ids = { when: "abs-wanneer", compare: "abs-vergelijking", colors: "abs-kleuren", photos: "abs-voorbeelden", finish: "abs-afwerking", price: "abs-prijs", faq: "abs-faq", sources: "abs-bronnen" }
 
   const offers: SchemaOfferInput[] = [
