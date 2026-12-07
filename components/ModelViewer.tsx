@@ -132,7 +132,11 @@ async function loadModel(file: File, ext: typeof ACCEPTED_EXTENSIONS[number]) {
   scene.traverse((child) => {
     if ((child as THREE.Mesh).isMesh) {
       const mesh = child as THREE.Mesh
-      if (!Array.isArray(mesh.material)) {
+      if (
+        !Array.isArray(mesh.material) &&
+        gltf.parser.associations.get(mesh.material)?.materials === undefined &&
+        !mesh.geometry.hasAttribute("color")
+      ) {
         mesh.material = material.clone()
       }
       mesh.castShadow = true
